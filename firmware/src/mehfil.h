@@ -53,14 +53,14 @@ static int32_t mehfil_pitch_off16(const track_t *t, int32_t note)
     /* STRNG: {MODEL, STRC, BRIT, DAMP, POS, ACC, BOW, EXC}; BOW sustains the string like a bow */ \
     {"SARANGI", {PM_STRING, 20, 90, 118, 30, 90, 127, 0}, {40, 70, 120, 60}, 0, 1, FX(0, 10, 10, 40), \
      XP(P_GLIDE + 1, 30, P_LD_PIT + 1, 3, P_LRATE + 1, 60, P_LFADE + 1, 50)}, \
-    {"SANTOOR", {PM_STRING, 6, 100, 96, 12, 110, 0, 14}, {0, 100, 127, 70}, 0, 0, FX(0, 30, 10, 45)}, \
+    {"SANTOOR", {PM_STRING, 6, 118, 96, 12, 110, 0, 14}, {0, 100, 0, 70}, 0, 0, FX(0, 30, 10, 45)}, \
     /* SYMP: {MODEL, CHRD, BRIT, DAMP, SYMP, ACC, BUZZ, EXC}; CHRD 127: sympathetic strings on Sa and Pa (ROOT) */ \
     {"VEENA", {PM_SYMP, 127, 70, 105, 30, 100, 40, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 10, 10, 50)}, \
     {"SITAR MEND", {PM_SYMP, 127, 80, 88, 64, 100, 92, 0}, {0, 100, 127, 90}, 0, 1, FX(0, 10, 20, 50), \
      XP(P_GLIDE + 1, 28)},
 #define MEHFIL_FORMANT_PRESETS \
     /* VOICE: {VOWL, VOWL2, TALK, SHIFT, BUZZ, BRTH, Q, RAND}: bansuri = a breathy "oo" with a slow vibrato */ \
-    {"BANSURI", {110, 0, 0, 0, 25, 40, 55, 0}, {30, 70, 118, 50}, 0, 1, FX(0, 0, 10, 45), \
+    {"BANSURI", {110, 0, 0, 0, 25, 40, 55, 0}, {48, 70, 118, 50}, 0, 1, FX(0, 0, 10, 45), \
      XP(P_GLIDE + 1, 20, P_LD_PIT + 1, 2, P_LRATE + 1, 62, P_LFADE + 1, 55)}, \
     {"SHEHNAI", {50, 0, 0, 0, 127, 6, 95, 0}, {8, 70, 118, 30}, 0, 1, FX(10, 0, 10, 30), \
      XP(P_GLIDE + 1, 25, P_LD_PIT + 1, 2, P_LRATE + 1, 75, P_LFADE + 1, 40)},
