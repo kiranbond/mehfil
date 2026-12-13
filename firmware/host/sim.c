@@ -247,3 +247,6 @@ void sim_clear(void)                                          /* every pattern e
     ui.force = 1;
 }
 void sim_play(uint32_t on) { transport_req = on ? 1 : 2; }
+/* a user slot's flash image (a test or the page writes what the editor would: header at +0, data at +512), then scans it as the editor's end does */
+uint8_t *sim_slot(uint32_t k) { return user_flash[k & 3u]; }
+uint32_t sim_slot_scan(uint32_t k) { smp_user_scan(k & 3u); return usr_nz[k & 3u]; }

@@ -48,7 +48,8 @@ a{color:#e9b44c}
   <label>Tempo (BPM)</label><input type="number" id="lbpm" value="60" min="30" max="200">
   <label><input type="checkbox" id="ldrone" checked> Tanpura drone</label>
   <button class="go" id="lgo">Start learning</button>
-  <div class="help" id="lstat">Blue = press this key.</div>
+  <button class="go" id="lslot" style="background:#5a4e37;color:#e9e2d3">Put the 24 raga lessons in slot 3</button>
+  <div class="help" id="lstat">Blue = press this key. On the device screen: HOME held, SELECT to SEQ, PRESETS to LEARN, OCT+; PRESETS picks the lesson.</div>
 </div>
 <div class="panel">
   <h2>Quick start</h2>
@@ -137,18 +138,18 @@ $('on').onclick = async () => {
   // iOS Safari only starts audio from inside the tap: make and resume the context now, before anything is awaited
   try { navigator.audioSession && (navigator.audioSession.type = 'playback'); } catch (e) {}   // sound even with the ringer switch on silent (Safari 16.4+)
   ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' }); ctx.resume();
-  D = await (await fetch('mehfil-data.json?v=mxm93x3c')).json();
-  const mod = await WebAssembly.compileStreaming(fetch('mehfil-sim.wasm?v=mxm93x3c'));
-  await ctx.audioWorklet.addModule('sim-worklet.js?v=mxm93x3c');
+  D = await (await fetch('mehfil-data.json?v=mxmbfr7f')).json();
+  const mod = await WebAssembly.compileStreaming(fetch('mehfil-sim.wasm?v=mxmbfr7f'));
+  await ctx.audioWorklet.addModule('sim-worklet.js?v=mxmbfr7f');
   node = new AudioWorkletNode(ctx, 'sim', { outputChannelCount: [2], processorOptions: { module: mod } });
   node.connect(ctx.destination);
-  node.port.onmessage = e => { const m = e.data; drawScreen(m.screen);
+  node.port.onmessage = e => { const m = e.data; if (m.slot !== undefined) { $('lstat').textContent = m.nz ? `Slot ${m.slot + 1} loaded: open LEARN on the device screen and turn PRESETS.` : 'The slot was not accepted.'; return; } drawScreen(m.screen);
     m.leds.forEach((v, i) => { if (i < 14) { const l = btnEls[i].querySelector('.led'); l.className = 'led' + (v & 1 ? ' on' : v & 2 ? ' dim' : ''); }
       else { const e2 = keyEls[i - 14]; e2.classList.toggle('lit', !!(v & 1)); e2.classList.toggle('guide', !(v & 1) && !!(v & 2)); } }); };
   send = m => node.port.postMessage(m); ready = true; learnList(); $('power').remove();
 };
 // quick start
-fetch('mehfil-data.json?v=mxm93x3c').then(r => r.json()).then(d => {
+fetch('mehfil-data.json?v=mxmbfr7f').then(r => r.json()).then(d => {
   $('raga').innerHTML = d.scales.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
   $('sa').innerHTML = NOTEN.map((n, i) => `<option value="${i}">${n}</option>`).join('');
   $('theka').innerHTML = Object.entries(d.thekas).map(([n, t]) => `<option value="${n}">${n[0] + n.slice(1).toLowerCase()} (${t.matras})</option>`).join('');
@@ -210,6 +211,11 @@ function learnPress(k) {
   else { const now = performance.now(); if (lwin && Math.abs(now - lwin) < 300) lhit++; else lmiss++; }
   if (lmode) $('lstat').textContent = `${lhit} right, ${lmiss} wrong`;
 }
+$('lslot').onclick = async () => {
+  if (!ready) return;
+  const [h, b] = await Promise.all(['lessons-ragas.hdr', 'lessons-ragas.bin'].map(f => fetch(f + '?v=mxmbfr7f').then(r => r.arrayBuffer())));
+  send({ t: 'slot', k: 2, hdr: new Uint8Array(h), bin: new Uint8Array(b) });
+};
 $('lgo').onclick = () => {
   if (!ready) return;
   if (lmode) { done(); return; }

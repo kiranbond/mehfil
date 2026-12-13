@@ -8,16 +8,49 @@
  * MENU > SEQ > LEARN, OCT+ opens it (the menu's state 3). Then: PRESETS picks the lesson, any key restarts it when it ends,
  * OCT- goes back to the menu, HOME closes the menu. The key to press is lit on the keyboard; the screen shows its swara name.
  * Hooks (one line each): ui_menu.c MI_LEARN, draw_menu, menu_input; ui_input.c keys_lit, ui_input. */
-#define LEARN_MAX 40u
+#define LEARN_MAX 128u
+/* LESSONS FROM A USER SLOT. A sample slot that the editor already accepts (tools/mehfil_lessons.py makes one): FSMP header, version 1,
+ * one zone on key 127 (nothing plays it), and as its "audio" a lesson file:  "LRN1", count u8, then per lesson
+ * name[8], sa u8 (0..11 the pitch class of Sa, 255 = the selected track's), n u8, n notes (MIDI, 0 = rest, skipped). The lessons of
+ * every such slot follow the built-in three in the PRESETS order. */
+#define LEARN_NBUILTIN 3u
+#define LEARN_MAXUSER 96u
+static const uint8_t *learn_ul[LEARN_MAXUSER];    /* a user lesson: the pointer to its name[8] */
+static uint8_t learn_nul;
+UI_SMALL static void learn_scan(void)               /* find the lessons in the slots (at open: the editor may have loaded since) */
+{
+    uint32_t k;
+    learn_nul = 0;
+    for (k = 0; k < SMP_USER_SLOTS; k++) {
+        const smp_user_hdr_t *h = (const smp_user_hdr_t *)smp_user_xip(k);
+        const uint8_t *d = smp_user_xip(k) + SMP_USER_DATA, *p;
+        uint32_t cnt, i;
+        if (h->magic != SMP_USER_MAGIC || h->version != 1u || h->nz != 1u || h->zone[0].lo != 127u || h->data_len < 5u ||
+            h->data_len > SMP_USER_SIZE - SMP_USER_DATA || d[0] != 'L' || d[1] != 'R' || d[2] != 'N' || d[3] != '1')
+            continue;
+        cnt = d[4];
+        p = d + 5;
+        for (i = 0; i < cnt && learn_nul < LEARN_MAXUSER; i++) {
+            uint32_t n;
+            if ((uint32_t)(p - d) + 10u > h->data_len)
+                break;
+            n = p[9];
+            if ((uint32_t)(p - d) + 10u + n > h->data_len)
+                break;                              /* cut short: the lessons before it still count */
+            learn_ul[learn_nul++] = p;
+            p += 10u + n;
+        }
+    }
+}
 static struct {
-    uint8_t lesson;                /* 0 UP DOWN, 1 PHRASE, 2 TRACK */
+    uint8_t lesson;                /* 0 UP DOWN, 1 PHRASE, 2 TRACK, then the user lessons */
     uint8_t n, pos;                /* notes in the lesson, the one waiting */
     uint8_t key[LEARN_MAX];        /* key ids 0..26 (0 = F3), 0xFF = a rest (skipped) */
     uint8_t sw[LEARN_MAX];         /* semitones above Sa, for the swara name */
     uint16_t hit, miss;
     uint8_t done;
 } learn;
-static const char *const LEARN_LESSON[3] = {"UP DOWN", "PHRASE", "TRACK"};
+static const char *const LEARN_LESSON[LEARN_NBUILTIN] = {"UP DOWN", "PHRASE", "TRACK"};
 static const char LEARN_SWARA[12][3] = {"SA", "RE", "RE", "GA", "GA", "MA", "MA", "PA", "DH", "DH", "NI", "NI"};
 static const uint8_t LEARN_PHRASE[32] = {0,1,2,3,4,255,4,3, 2,3,2,1,0,255,255,255, 4,5,4,3,2,255,3,2, 1,2,1,0,255,255,0,255};   /* degree numbers, 255 = rest */
 
@@ -35,7 +68,21 @@ UI_SMALL static void learn_build(void)
     if (base + 12u > 26u)
         base -= 12u;
     learn.n = 0;
-    if (learn.lesson == 2u && !is_drum(t)) {          /* the track's notes: the first note of each step that plays */
+    if (learn.lesson >= LEARN_NBUILTIN && learn.lesson - LEARN_NBUILTIN < learn_nul) {   /* a lesson from a slot */
+        const uint8_t *e = learn_ul[learn.lesson - LEARN_NBUILTIN];
+        uint32_t un = e[9], sa = e[8] == 255u ? root : e[8] % 12u;
+        for (i = 0; i < un && learn.n < LEARN_MAX; i++) {
+            int32_t note = e[10u + i], k;
+            if (!note)
+                continue;
+            k = note - 53;
+            while (k < 0)
+                k += 12;
+            while (k > 26)
+                k -= 12;
+            learn.sw[learn.n] = (uint8_t)(((note - (int32_t)sa) % 12 + 12) % 12), learn.key[learn.n++] = (uint8_t)k;
+        }
+    } else if (learn.lesson == 2u && !is_drum(t)) {          /* the track's notes: the first note of each step that plays */
         uint32_t len = trk_len(t);
         for (i = 0; i < len && i < NSTEP && learn.n < LEARN_MAX; i++) {
             const step_t *st = &t->step[i];
@@ -50,7 +97,7 @@ UI_SMALL static void learn_build(void)
                 k -= 12;
             learn.sw[learn.n] = (uint8_t)(((note - (int32_t)root) % 12 + 12) % 12), learn.key[learn.n++] = (uint8_t)k;
         }
-    } else if (learn.lesson == 0u || learn.lesson == 2u) {
+    } else if (learn.lesson == 0u || learn.lesson >= 2u) {
         for (i = 0; i < nd; i++)
             learn.sw[learn.n] = (uint8_t)deg[i], learn.key[learn.n++] = (uint8_t)(base + deg[i]);
         learn.sw[learn.n] = 0, learn.key[learn.n++] = (uint8_t)(base + 12u);
@@ -80,6 +127,9 @@ UI_SMALL static void learn_build(void)
 UI_SMALL static void learn_open(void)
 {
     ui.menu = 3;
+    learn_scan();
+    if (learn.lesson >= LEARN_NBUILTIN + learn_nul)
+        learn.lesson = 0;
     learn_build();
 }
 UI_SMALL static uint32_t learn_lit(void)           /* the key to press (keys_lit) */
@@ -116,24 +166,34 @@ UI_SMALL static void learn_input(uint32_t pressed)   /* the buttons and knobs wh
         return;
     }
     if ((s = panel_enc(EN_PRESET)) != 0) {
-        learn.lesson = (uint8_t)((learn.lesson + (s > 0 ? 1u : 2u)) % 3u);   /* the next / the one before, round */
+        uint32_t nl = LEARN_NBUILTIN + learn_nul;
+        learn.lesson = (uint8_t)((learn.lesson + (s > 0 ? 1u : nl - 1u)) % nl);   /* the next / the one before, round */
         learn_build();
     }
     enc_drop();
 }
 UI_SMALL static void learn_draw(void)
 {
-    char b[24];
+    char b[28];
     uint32_t sig = ui.menu * 7u + learn.pos * 131u + learn.hit * 1009u + learn.miss * 7919u + learn.lesson * 104729u + learn.done * 1299709u + settings.palette * 15485863u;
     if (!ui.force && sig == ui.menu_sig)
         return;
     ui.menu_sig = sig;
     cv_begin(240, H_HEAD, C_BLACK);
     cv_text(4, 1, &FONT_S, "LEARN", C_HI);
-    str_cpy(b, LEARN_LESSON[learn.lesson % 3u], sizeof b);
+    if (learn.lesson < LEARN_NBUILTIN) {
+        str_cpy(b, LEARN_LESSON[learn.lesson], sizeof b);
+    } else {                                        /* a user lesson: its name (8 letters) */
+        const uint8_t *e = learn_ul[(learn.lesson - LEARN_NBUILTIN) % LEARN_MAXUSER];
+        uint32_t q;
+        for (q = 0; q < 8u && e[q] >= 32u && e[q] < 127u; q++)
+            b[q] = (char)e[q];
+        b[q] = 0;
+    }
     str_cpy(b + str_len(b), " ", 2);
-    fmt_int(b + str_len(b), (int32_t)(learn.lesson % 3u) + 1);   /* the lesson's number: UP DOWN 1/3 */
-    str_cpy(b + str_len(b), "/3", 3);
+    fmt_int(b + str_len(b), (int32_t)learn.lesson + 1);   /* the lesson's number: UP DOWN 1/3 */
+    str_cpy(b + str_len(b), "/", 2);
+    fmt_int(b + str_len(b), (int32_t)(LEARN_NBUILTIN + learn_nul));
     cv_text(236 - text_w(&FONT_S, b), 1, &FONT_S, b, C_GRAY);
     cv_blit(0, Y_HEAD);
     lcd_fill(0, H_HEAD, 240, 1, C_LINE);

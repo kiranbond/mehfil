@@ -11,6 +11,7 @@ class Sim extends AudioWorkletProcessor {
       const m = e.data;
       if (m.t === 'btn') this.w.sim_btn(m.b, m.d); else if (m.t === 'key') this.w.sim_key(m.k, m.d); else if (m.t === 'enc') this.w.sim_enc(m.e, m.n);
       else if (m.t === 'calls') for (const c of m.list) this.w['sim_' + c[0]](...c.slice(1));
+      else if (m.t === 'slot') { const at = this.w.sim_slot(m.k); const u = new Uint8Array(this.w.memory.buffer); u.set(m.hdr, at); u.set(m.bin, at + 512); this.port.postMessage({ slot: m.k, nz: this.w.sim_slot_scan(m.k) }); }   // what the editor writes into a user slot
       else if (m.t === 'reset') this.w.sim_init();
     };
   }

@@ -48,7 +48,8 @@ a{color:#e9b44c}
   <label>Tempo (BPM)</label><input type="number" id="lbpm" value="60" min="30" max="200">
   <label><input type="checkbox" id="ldrone" checked> Tanpura drone</label>
   <button class="go" id="lgo">Start learning</button>
-  <div class="help" id="lstat">Blue = press this key.</div>
+  <button class="go" id="lslot" style="background:#5a4e37;color:#e9e2d3">Put the 24 raga lessons in slot 3</button>
+  <div class="help" id="lstat">Blue = press this key. On the device screen: HOME held, SELECT to SEQ, PRESETS to LEARN, OCT+; PRESETS picks the lesson.</div>
 </div>
 <div class="panel">
   <h2>Quick start</h2>
@@ -142,7 +143,7 @@ $('on').onclick = async () => {
   await ctx.audioWorklet.addModule('sim-worklet.js?v=__BUILD__');
   node = new AudioWorkletNode(ctx, 'sim', { outputChannelCount: [2], processorOptions: { module: mod } });
   node.connect(ctx.destination);
-  node.port.onmessage = e => { const m = e.data; drawScreen(m.screen);
+  node.port.onmessage = e => { const m = e.data; if (m.slot !== undefined) { $('lstat').textContent = m.nz ? `Slot ${m.slot + 1} loaded: open LEARN on the device screen and turn PRESETS.` : 'The slot was not accepted.'; return; } drawScreen(m.screen);
     m.leds.forEach((v, i) => { if (i < 14) { const l = btnEls[i].querySelector('.led'); l.className = 'led' + (v & 1 ? ' on' : v & 2 ? ' dim' : ''); }
       else { const e2 = keyEls[i - 14]; e2.classList.toggle('lit', !!(v & 1)); e2.classList.toggle('guide', !(v & 1) && !!(v & 2)); } }); };
   send = m => node.port.postMessage(m); ready = true; learnList(); $('power').remove();
@@ -210,6 +211,11 @@ function learnPress(k) {
   else { const now = performance.now(); if (lwin && Math.abs(now - lwin) < 300) lhit++; else lmiss++; }
   if (lmode) $('lstat').textContent = `${lhit} right, ${lmiss} wrong`;
 }
+$('lslot').onclick = async () => {
+  if (!ready) return;
+  const [h, b] = await Promise.all(['lessons-ragas.hdr', 'lessons-ragas.bin'].map(f => fetch(f + '?v=__BUILD__').then(r => r.arrayBuffer())));
+  send({ t: 'slot', k: 2, hdr: new Uint8Array(h), bin: new Uint8Array(b) });
+};
 $('lgo').onclick = () => {
   if (!ready) return;
   if (lmode) { done(); return; }

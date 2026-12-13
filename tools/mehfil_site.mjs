@@ -3,6 +3,7 @@
 // the firmware's own sources, so the demo plays exactly what the firmware has.
 //   python3 tools/build_preview.py && python3 tools/build_sim.py && python3 tools/mehfil_thekas.py build/mehfil/thekas.json && node tools/mehfil_site.mjs
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { load, presetsOf, trimOf, ENG } from '../tests/mehfil_lib.mjs';
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, ''), out = `${repo}/docs`;
 const lib = await load(repo), rd = f => fs.readFileSync(`${repo}/${f}`, 'utf8');
@@ -31,5 +32,7 @@ fs.writeFileSync(`${out}/mehfil-data.json`, JSON.stringify(data));
 const build = Date.now().toString(36);   // makes browsers fetch the data and wasm that go with this page, not cached older ones
 for (const f of ['index.html', 'player.html', 'worklet.js', 'sim-worklet.js']) fs.writeFileSync(`${out}/${f}`, fs.readFileSync(`${repo}/web/mehfil/${f}`, 'utf8').replaceAll('__BUILD__', build));
 fs.copyFileSync(`${repo}/build/preview/sloop-preview.wasm`, `${out}/sloop-preview.wasm`);
+execFileSync('python3', [`${repo}/tools/mehfil_lessons.py`, 'ragas', `${repo}/build/mehfil/lessons-ragas.json`]);   // the 24 raga lessons, as the slot the editor would load
+execFileSync('python3', [`${repo}/tools/mehfil_lessons.py`, 'build', `${repo}/build/mehfil/lessons-ragas.json`, `${out}/lessons-ragas`]);
 fs.copyFileSync(`${repo}/build/sim/mehfil-sim.wasm`, `${out}/mehfil-sim.wasm`);
 console.log(`docs/: ${scales.length} scales, ${LEADS.length} voices, ${Object.keys(data.thekas).length} thekas, TABLA kit ${data.kit.TABLA}`);
