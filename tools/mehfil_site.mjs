@@ -1,7 +1,7 @@
 // Builds the Mehfil browser demo into docs/ (GitHub Pages): the page and worklet from web/mehfil/, the firmware's
 // sound engine (build/preview/sloop-preview.wasm) and mehfil-data.json (scales, voices, thekas, parameter ids) made from
 // the firmware's own sources, so the demo plays exactly what the firmware has.
-//   python3 tools/build_preview.py && python3 tools/mehfil_thekas.py build/mehfil/thekas.json && node tools/mehfil_site.mjs
+//   python3 tools/build_preview.py && python3 tools/build_sim.py && python3 tools/mehfil_thekas.py build/mehfil/thekas.json && node tools/mehfil_site.mjs
 import fs from 'node:fs';
 import { load, presetsOf, trimOf, ENG } from '../tests/mehfil_lib.mjs';
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, ''), out = `${repo}/docs`;
@@ -27,6 +27,7 @@ const data = { P, G_BPM: lib.G.G_BPM, rate: lib.rate, kit: { TABLA: 5 + kitNames
   scales, leads: Object.fromEntries(LEADS.map(([n, e]) => [n, voice(e, n)])), drones: { TANPURA: voice(ENG.PHYS, 'TANPURA'), 'SHRUTI BOX': voice(ENG.TRIO, 'SHRUTI BOX') },
   thekas: JSON.parse(rd('build/mehfil/thekas.json')) };
 fs.writeFileSync(`${out}/mehfil-data.json`, JSON.stringify(data));
-for (const f of ['index.html', 'worklet.js']) fs.copyFileSync(`${repo}/web/mehfil/${f}`, `${out}/${f}`);
+for (const f of ['index.html', 'player.html', 'worklet.js', 'sim-worklet.js']) fs.copyFileSync(`${repo}/web/mehfil/${f}`, `${out}/${f}`);
 fs.copyFileSync(`${repo}/build/preview/sloop-preview.wasm`, `${out}/sloop-preview.wasm`);
+fs.copyFileSync(`${repo}/build/sim/mehfil-sim.wasm`, `${out}/mehfil-sim.wasm`);
 console.log(`docs/: ${scales.length} scales, ${LEADS.length} voices, ${Object.keys(data.thekas).length} thekas, TABLA kit ${data.kit.TABLA}`);

@@ -30,3 +30,7 @@ LEAD=BANSURI SCALE=20 node tests/mehfil_demo.mjs . KEHERWA 110 30 demo.wav
 
 ## Credits and licence
 Mehfil is a fork of SLOOP by 3dSam (isod89), which is based on Felucca by Leo Kuroshita / Hugelton Instruments. GPL-3.0-only: see [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md). The upstream README is kept as [SLOOP-README.md](SLOOP-README.md).
+
+## Browser simulator
+
+`docs/index.html` is a simulator of the FM-1: the firmware's own screens, buttons, knobs and keys, and its sound engine, compiled to WebAssembly (`firmware/host/sim.c`, built by `tools/build_sim.py`). Play the keys with the mouse or the computer keyboard (A S D F G H J K L ; are the white keys from C4, W E T Y U O P the black ones, Z/X shift the octave, Space is PLAY). `docs/player.html` is the sound-only demo. Rebuild `docs/` with `python3 tools/build_preview.py && python3 tools/build_sim.py && python3 tools/mehfil_thekas.py build/mehfil/thekas.json && node tools/mehfil_site.mjs`.
