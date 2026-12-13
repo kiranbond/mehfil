@@ -49,6 +49,7 @@ a{color:#e9b44c}
   <label>Drone</label><select id="drone"></select>
   <label>Tempo (BPM)</label><input type="number" id="bpm" value="80" min="40" max="240">
   <button class="go" id="load">Load and play</button>
+  <button class="go" id="song" style="background:#5a4e37;color:#e9e2d3">Load a song file…</button><input type="file" id="songfile" accept=".json" hidden>
   <button class="go" id="stop" style="background:#5a4e37;color:#e9e2d3">Stop</button>
   <div class="help"><b>Computer keyboard</b><br>
   Piano keys: <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>;</kbd> <kbd>'</kbd> are the white keys from C4, and <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> the black ones.<br>
@@ -154,6 +155,19 @@ $('load').onclick = () => {
   th.steps.forEach((lanes, i) => c.push(['drum_step', i, lanes.reduce((a, l) => a | 1 << l, 0)]));
   c.push(['param', 3, P.P_SLEN, th.matras], ['param', 3, P.P_SDIV, 1], ['select', 1], ['play', 1]);
   send({ t: 'calls', list: c }); ctx.resume();
+};
+$('song').onclick = () => ready && $('songfile').click();
+$('songfile').onchange = async () => {
+  const f = $('songfile').files[0]; if (!f) return; $('songfile').value = '';
+  const S = JSON.parse(await f.text()), P = D.P, sc = (D.scales.find(x => x.code === S.scale) || D.scales[0]).id, n = S.len, c = [['play', 0], ['clear'], ['global', D.G_BPM, S.bpm]];
+  S.tracks.forEach((t, k) => {
+    c.push(['param', k, P.P_ROOT, S.root], ['param', k, P.P_SCALE, sc], ['preset', k, t.engine, D.presets[t.engine][t.preset]]);
+    t.steps.forEach((x, i) => c.push(x ? ['stepn', k, i, x.n.reduce((a, v, j) => a | v << 8 * j, 0) >>> 0, x.tie ? 1 : 0, x.vel] : ['step', k, i, -1]));
+    c.push(['param', k, P.P_SLEN, n], ['param', k, P.P_SDIV, 2]);
+  });
+  c.push(['param', 3, P.P_E0, 5]);
+  S.drums.forEach((m, i) => c.push(['drum_step', i, m])); c.push(['param', 3, P.P_SLEN, n], ['param', 3, P.P_SDIV, 2], ['select', 1], ['play', 1]);
+  $('bpm').value = S.bpm; send({ t: 'calls', list: c }); ctx.resume();
 };
 $('stop').onclick = () => ready && send({ t: 'calls', list: [['play', 0]] });
 </script></body></html>

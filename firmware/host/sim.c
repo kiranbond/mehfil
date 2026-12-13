@@ -222,6 +222,18 @@ void sim_step(uint32_t k, uint32_t i, int32_t note)           /* a synth step: o
     if (note < 0) { s->time = ST_REST; return; }
     s->note[0] = (uint8_t)note; s->n = 1; s->time = ST_NOTE; s->vel = 100;
 }
+void sim_stepn(uint32_t k, uint32_t i, uint32_t notes, uint32_t tie, uint32_t vel)   /* a step of up to 4 notes (one per byte); tie: it holds the note of the step before */
+{
+    step_t *s;
+    uint32_t j;
+    if (k >= NPART || i >= NSTEP) return;
+    s = &trk[k].step[i];
+    memset(s, 0, sizeof *s);
+    for (j = 0; j < 4; j++)
+        if ((notes >> (8 * j)) & 0x7Fu) s->note[s->n++] = (uint8_t)((notes >> (8 * j)) & 0x7Fu);
+    if (!s->n) { s->time = ST_REST; return; }
+    s->time = tie ? ST_TIE : ST_NOTE; s->vel = (uint8_t)(vel ? vel : 100);
+}
 void sim_drum_step(uint32_t i, uint32_t lanes)                /* a drum step: a bit per lane */
 {
     if (i >= NSTEP) return;

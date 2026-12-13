@@ -34,3 +34,7 @@ Mehfil is a fork of SLOOP by 3dSam (isod89), which is based on Felucca by Leo Ku
 ## Browser simulator
 
 `docs/index.html` is a simulator of the FM-1: the firmware's own screens, buttons, knobs and keys, and its sound engine, compiled to WebAssembly (`firmware/host/sim.c`, built by `tools/build_sim.py`). Play the keys with the mouse or the computer keyboard (A S D F G H J K L ; are the white keys from C4, W E T Y U O P the black ones, Z/X shift the octave, Space is PLAY). `docs/player.html` is the sound-only demo. Rebuild `docs/` with `python3 tools/build_preview.py && python3 tools/build_sim.py && python3 tools/mehfil_thekas.py build/mehfil/thekas.json && node tools/mehfil_site.mjs`.
+
+### Song files
+
+`tools/mehfil_song.py` turns a loop of a MIDI file (up to 4 bars, 64 sixteenth steps) into a JSON song file; the simulator's "Load a song file…" button plays it on the three synth tracks and the drum track. Example: `python3 tools/mehfil_song.py song.mid out.json --bars 12-16 --bpm 130 --root 7 --scale ASAV --track 2=PHYS:PLUCK_BASS --track 6=PHYS:SITAR --track 3=PHYS:STEEL_GTR` (`--track` takes a 1-16 MIDI channel). Songs under copyright are for your own use; don't commit their files.

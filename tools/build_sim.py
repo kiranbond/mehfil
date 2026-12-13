@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN, OUT, SHIM = ROOT / 'build/gen', ROOT / 'build/sim', ROOT / 'tools/wasm_shim'
-EXPORTS = ['init', 'audio', 'ui', 'screen', 'frames', 'rate', 'btn', 'key', 'enc', 'led', 'nb', 'playing', 'preset', 'param', 'global', 'select', 'step', 'drum_step', 'clear', 'play']
+EXPORTS = ['init', 'audio', 'ui', 'screen', 'frames', 'rate', 'btn', 'key', 'enc', 'led', 'nb', 'playing', 'preset', 'param', 'global', 'select', 'step', 'stepn', 'drum_step', 'clear', 'play']
 
 
 def main():

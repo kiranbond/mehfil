@@ -25,6 +25,7 @@ const kitNames = rd('build/gen/felucca_drumkits.h').match(/DS_KIT_NAME_LIST (.*)
 const P = lib.P;
 const data = { P, G_BPM: lib.G.G_BPM, rate: lib.rate, kit: { TABLA: 5 + kitNames.indexOf('TABLA'), DHOLAK: 5 + kitNames.indexOf('DHOLAK') },
   scales, leads: Object.fromEntries(LEADS.map(([n, e]) => [n, voice(e, n)])), drones: { TANPURA: voice(ENG.PHYS, 'TANPURA'), 'SHRUTI BOX': voice(ENG.TRIO, 'SHRUTI BOX') },
+  presets: Object.fromEntries(Object.values(ENG).map(e => [e, Object.fromEntries(presetsOf(repo, e).map((p, i) => [p.name, i]))])),
   thekas: JSON.parse(rd('build/mehfil/thekas.json')) };
 fs.writeFileSync(`${out}/mehfil-data.json`, JSON.stringify(data));
 for (const f of ['index.html', 'player.html', 'worklet.js', 'sim-worklet.js']) fs.copyFileSync(`${repo}/web/mehfil/${f}`, `${out}/${f}`);
