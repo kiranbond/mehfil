@@ -38,3 +38,7 @@ Mehfil is a fork of SLOOP by 3dSam (isod89), which is based on Felucca by Leo Ku
 ### Song files
 
 `tools/mehfil_song.py` turns a loop of a MIDI file (up to 4 bars, 64 sixteenth steps) into a JSON song file; the simulator's "Load a song file…" button plays it on the three synth tracks and the drum track. Example: `python3 tools/mehfil_song.py song.mid out.json --bars 12-16 --bpm 130 --root 7 --scale ASAV --track 2=PHYS:PLUCK_BASS --track 6=PHYS:SITAR --track 3=PHYS:STEEL_GTR` (`--track` takes a 1-16 MIDI channel). Songs under copyright are for your own use; don't commit their files.
+
+### Learn mode
+
+The simulator's Learn mode lights keys (blue) from a lesson, and you press them: **Wait for me** (the next key lights and waits), **Play along** (lights in time, with a score) or **Listen** (it plays the lesson with sound). Lessons are a raga's scale up and down, a practice phrase, or the lead of a loaded song file. It is done in the page (`web/mehfil/index.html`) so far; the firmware's key LEDs have a guide light that a device version would use.

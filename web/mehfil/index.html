@@ -19,7 +19,7 @@ canvas{display:block;margin:0 auto 12px;width:480px;max-width:100%;image-renderi
 .wk,.bk{position:absolute;box-sizing:border-box;cursor:pointer}
 .wk{top:0;height:120px;background:#eee7d6;border:1px solid #6b5f48;border-radius:0 0 4px 4px;color:#444;font-size:9px;text-align:center;padding-top:96px}
 .bk{top:0;height:72px;background:#17140f;border:1px solid #000;border-radius:0 0 3px 3px;z-index:2;color:#aaa;font-size:9px;text-align:center;padding-top:50px}
-.wk.dn{background:#e9b44c}.bk.dn{background:#a8741c}.wk.lit{box-shadow:inset 0 -8px 0 #ff7a1a}.bk.lit{box-shadow:inset 0 -8px 0 #ff7a1a}.wk.guide,.bk.guide{box-shadow:inset 0 -6px 0 #7a4a1a}
+.wk.target,.bk.target{outline:3px solid #4fc3ff;outline-offset:-3px;background-image:linear-gradient(#4fc3ff66,#4fc3ff00);z-index:3}.wk.bad,.bk.bad{outline:3px solid #ff4d4d;outline-offset:-3px}.wk.dn{background:#e9b44c}.bk.dn{background:#a8741c}.wk.lit{box-shadow:inset 0 -8px 0 #ff7a1a}.bk.lit{box-shadow:inset 0 -8px 0 #ff7a1a}.wk.guide,.bk.guide{box-shadow:inset 0 -6px 0 #7a4a1a}
 .panel{background:#26221b;border:2px solid #4a4132;border-radius:14px;padding:14px;width:300px;max-width:96vw;box-sizing:border-box}
 .panel h2{font-size:14px;margin:0 0 8px}label{display:block;font-size:11px;opacity:.7;margin-top:8px}select,input[type=number]{width:100%;background:#15130f;color:#e9e2d3;border:1px solid #6b5f48;border-radius:5px;padding:6px;box-sizing:border-box}
 .go{width:100%;margin-top:12px;padding:10px;border-radius:7px;border:0;background:#e9b44c;color:#222;font-weight:700;cursor:pointer}
@@ -56,6 +56,17 @@ a{color:#e9b44c}
   <kbd>Z</kbd> / <kbd>X</kbd> move that range down / up an octave. <kbd>Space</kbd> is PLAY. Mouse wheel over a knob turns it.<br>
   The orange lights are the device's own LEDs.</div>
   <div class="help">Sounds are shaped by measurement, not by ear. <a href="player.html">Sound-only demo page</a> · <a href="https://github.com/kiranbond/mehfil">Source</a> (GPL-3.0)</div>
+</div>
+
+<div class="panel" id="learn">
+  <h2>Learn mode</h2>
+  <p class="help" style="margin-top:0">The keys light up and you press them. Pick what to learn, then how.</p>
+  <label>What to learn</label><select id="lsrc"></select>
+  <label>How</label><select id="lmode"><option value="wait">Wait for me: the next key lights, press it</option><option value="along">Play along: lights in time, no waiting</option><option value="listen">Listen: it plays, with sound</option></select>
+  <label>Tempo (BPM)</label><input type="number" id="lbpm" value="60" min="30" max="200">
+  <label><input type="checkbox" id="ldrone" checked> Tanpura drone</label>
+  <button class="go" id="lgo">Start learning</button>
+  <div class="help" id="lstat">Blue = press this key.</div>
 </div>
 </div>
 <script>
@@ -104,7 +115,7 @@ for (let k = 0; k < 27; k++) { const e = document.createElement('div'), b = isBl
   e.className = b ? 'bk' : 'wk';
   if (b) { e.style.left = (whiteX[k - 1] + 1) * WW - WW * .3 + 'px'; e.style.width = WW * .6 + 'px'; } else { e.style.left = whiteX[k] * WW + 'px'; e.style.width = WW + 'px'; }
   const pc = (k + 5) % 12; e.textContent = pc === 0 ? 'C' + (3 + Math.floor((k + 5) / 12)) : ''; keyEls.push(e); $('keys').append(e);
-  const dn = d => { if (d ? held.has(k) : !held.has(k)) return; d ? held.add(k) : held.delete(k); e.classList.toggle('dn', d); send({ t: 'key', k, d: d ? 1 : 0 }); };
+  const dn = d => { if (d ? held.has(k) : !held.has(k)) return; d ? held.add(k) : held.delete(k); e.classList.toggle('dn', d); send({ t: 'key', k, d: d ? 1 : 0 }); if (d) learnPress(k); };
   e.onpointerdown = ev => { ev.preventDefault(); e.setPointerCapture(ev.pointerId); dn(true); }; e.onpointerup = e.onpointercancel = () => dn(false); e._dn = dn; }
 // computer keyboard: C4 is key 7
 const MAP = { a:7, w:8, s:9, e:10, d:11, f:12, t:13, g:14, y:15, h:16, u:17, j:18, k:19, o:20, l:21, p:22, ';':23, "'":24 };
@@ -132,7 +143,7 @@ $('on').onclick = async () => {
   node.port.onmessage = e => { const m = e.data; drawScreen(m.screen);
     m.leds.forEach((v, i) => { if (i < 14) { const l = btnEls[i].querySelector('.led'); l.className = 'led' + (v & 1 ? ' on' : v & 2 ? ' dim' : ''); }
       else { const e2 = keyEls[i - 14]; e2.classList.toggle('lit', !!(v & 1)); e2.classList.toggle('guide', !(v & 1) && !!(v & 2)); } }); };
-  send = m => node.port.postMessage(m); ready = true; $('power').remove();
+  send = m => node.port.postMessage(m); ready = true; learnList(); $('power').remove();
 };
 // quick start
 fetch('mehfil-data.json?v=__BUILD__').then(r => r.json()).then(d => {
@@ -161,7 +172,7 @@ $('load').onclick = () => {
 $('song').onclick = () => ready && $('songfile').click();
 $('songfile').onchange = async () => { try {
   const f = $('songfile').files[0]; if (!f) return; $('songfile').value = '';
-  const S = JSON.parse(await f.text()), P = D.P, sc = (D.scales.find(x => x.code === S.scale) || D.scales[0]).id, n = S.len, c = [['play', 0], ['clear'], ['global', D.G_BPM, S.bpm]];
+  const S = window.__song = JSON.parse(await f.text()); learnList(); const  P = D.P, sc = (D.scales.find(x => x.code === S.scale) || D.scales[0]).id, n = S.len, c = [['play', 0], ['clear'], ['global', D.G_BPM, S.bpm]];
   S.tracks.forEach((t, k) => {
     c.push(['param', k, P.P_ROOT, S.root], ['param', k, P.P_SCALE, sc], ['preset', k, t.engine, D.presets[t.engine][t.preset]]);
     t.steps.forEach((x, i) => c.push(x ? ['stepn', k, i, x.n.reduce((a, v, j) => a | v << 8 * j, 0) >>> 0, x.tie ? 1 : 0, x.vel] : ['step', k, i, -1]));
@@ -171,5 +182,51 @@ $('songfile').onchange = async () => { try {
   S.drums.forEach((m, i) => c.push(['drum_step', i, m])); c.push(['param', 3, P.P_SLEN, n], ['param', 3, P.P_SDIV, 2], ['select', 1]);
   $('bpm').value = S.bpm; send({ t: 'calls', list: c }); ctx.resume(); setTimeout(() => send({ t: 'calls', list: [['play', 1]] }), 300); $('msg').textContent = 'Loaded: ' + (S.name || f.name);
   } catch (e) { $('msg').textContent = 'Could not load that song file: ' + e.message; } };
+
+// ---- Learn mode: the keys light (in the page, from the lesson), you press them. A lesson is a list of notes {n: midi, d: beats}.
+let lesson = null, lpos = 0, lmode = null, ltimers = [], lhit = 0, lmiss = 0, lwin = 0;
+const keyOf = n => n - 53;                                  // key 0 is F3 (MIDI 53)
+function lessons() {
+  const sc = D.scales.find(x => x.id === +$('raga').value), sa = +$('sa').value, base = sa > 7 ? 48 + sa : 60 + sa;
+  const deg = [...Array(12).keys()].filter(i => sc.mask >> i & 1), up = [...deg.map(d => base + d), base + 12], down = up.slice(0, -1).reverse();
+  const L = { [sc.name + ': up and down']: [...up, ...down, base].map(n => ({ n, d: 1 })) };
+  const T = [0,1,2,3,4,-1,4,3, 2,3,2,1,0,-1,-1,-1, 4,5,4,3,2,-1,3,2, 1,2,1,0,-1,-1,0,-1];
+  L[sc.name + ': practice phrase'] = T.map(d => d < 0 ? { n: 0, d: .5 } : { n: base + deg[d % deg.length] + 12 * Math.floor(d / deg.length), d: .5 });
+  if (window.__song) L['Song: ' + (window.__song.name || 'loaded song')] = songLesson(window.__song);
+  return L;
+}
+function songLesson(S) {   // the first synth track of a loaded song, a 16th per step; a tie lengthens the note before it
+  const out = []; for (const x of S.tracks[1].steps) { if (x && x.tie && out.length) out[out.length - 1].d += .25; else out.push({ n: x ? x.n[0] : 0, d: .25 }); } return out;
+}
+function learnList() { const keep = $('lsrc').value; $('lsrc').innerHTML = Object.keys(lessons()).map(n => `<option>${n}</option>`).join(''); if (keep) $('lsrc').value = keep; }
+function clearTarget() { keyEls.forEach(e => e.classList.remove('target', 'bad')); }
+function lightNext() { clearTarget(); while (lpos < lesson.length && !lesson[lpos].n) lpos++; if (lpos >= lesson.length) return done(); const k = keyOf(lesson[lpos].n); if (keyEls[k]) keyEls[k].classList.add('target'); }
+function done() { clearTarget(); ltimers.forEach(clearTimeout); ltimers = []; const m = lmode; lmode = null; $('lgo').textContent = 'Start learning'; $('lstat').textContent = m === 'listen' ? 'Done.' : `Done! ${lhit} right, ${lmiss} wrong. Press Start to go again.`; }
+function learnPress(k) {
+  if (!lmode || lmode === 'listen') return;
+  if (lmode === 'wait') { const want = keyOf(lesson[lpos].n); if (k === want) { lhit++; lpos++; lightNext(); } else { lmiss++; keyEls[k].classList.add('bad'); setTimeout(() => keyEls[k].classList.remove('bad'), 250); } }
+  else { const now = performance.now(); if (lwin && Math.abs(now - lwin) < 300) lhit++; else lmiss++; }
+  if (lmode) $('lstat').textContent = `${lhit} right, ${lmiss} wrong`;
+}
+$('lgo').onclick = () => {
+  if (!ready) return;
+  if (lmode) { done(); return; }
+  const L = lessons()[$('lsrc').value]; if (!L) return; lesson = L; lpos = 0; lhit = lmiss = 0; lmode = $('lmode').value;
+  const P = D.P, sa = +$('sa').value, sc = +$('raga').value, c = [['play', 0], ['clear'], ['global', D.G_BPM, +$('lbpm').value]];
+  for (const k of [0, 1]) c.push(['param', k, P.P_ROOT, sa], ['param', k, P.P_SCALE, sc]);
+  c.push(['preset', 1, D.leads.SITAR.engine, D.leads.SITAR.index]);
+  if ($('ldrone').checked) { const dr = D.drones.TANPURA; c.push(['preset', 0, dr.engine, dr.index]); [43, 48, 48, 36].forEach((n, i) => c.push(['step', 0, i, n + sa])); c.push(['param', 0, P.P_SLEN, 4], ['param', 0, P.P_SDIV, 6]); }
+  send({ t: 'calls', list: c }); ctx.resume(); if ($('ldrone').checked) setTimeout(() => send({ t: 'calls', list: [['play', 1]] }), 300);
+  $('lgo').textContent = 'Stop'; const beat = 60000 / +$('lbpm').value;
+  if (lmode === 'wait') { $('lstat').textContent = 'Press the blue key.'; lightNext(); return; }
+  let t = 600; lesson.forEach(x => {
+    const k = keyOf(x.n), at = t, ms = x.d * beat; t += ms;
+    if (!x.n || !keyEls[k]) return;
+    ltimers.push(setTimeout(() => { clearTarget(); keyEls[k].classList.add('target'); lwin = performance.now() + (lmode === 'along' ? 0 : 0);
+      if (lmode === 'listen') { send({ t: 'key', k, d: 1 }); ltimers.push(setTimeout(() => send({ t: 'key', k, d: 0 }), ms * .8)); } }, at));
+  });
+  ltimers.push(setTimeout(done, t + 400)); $('lstat').textContent = lmode === 'listen' ? 'Listen…' : 'Press each key as it lights.';
+};
+for (const id of ['raga', 'sa']) $(id).addEventListener('change', () => D && learnList());
 $('stop').onclick = () => ready && send({ t: 'calls', list: [['play', 0]] });
 </script></body></html>
