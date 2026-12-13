@@ -41,7 +41,7 @@ a{color:#e9b44c}
 </div>
 <div class="panel">
   <h2>Quick start</h2>
-  <p class="help" style="margin-top:0">Loads a drone, a lead phrase and a tabla theka into the device's tracks. Then use the device itself (SEQ, EDIT, PRESETS…) to change anything.</p>
+  <p class="help" id="msg" style="margin-top:0;color:#e9b44c"></p><p class="help" style="margin-top:0">Loads a drone, a lead phrase and a tabla theka into the device's tracks. Then use the device itself (SEQ, EDIT, PRESETS…) to change anything.</p>
   <label>Raga</label><select id="raga"></select>
   <label>Sa (tonic)</label><select id="sa"></select>
   <label>Tabla theka</label><select id="theka"></select>
@@ -121,10 +121,10 @@ addEventListener('keyup', ev => { const c = ev.key.toLowerCase();
 // start
 $('on').onclick = async () => {
   $('on').disabled = true; $('on').textContent = 'Loading…';
-  D = await (await fetch('mehfil-data.json')).json();
-  const mod = await WebAssembly.compileStreaming(fetch('mehfil-sim.wasm'));
+  D = await (await fetch('mehfil-data.json?v=mxllxiwy')).json();
+  const mod = await WebAssembly.compileStreaming(fetch('mehfil-sim.wasm?v=mxllxiwy'));
   ctx = new AudioContext({ sampleRate: D.rate, latencyHint: 'interactive' });
-  await ctx.audioWorklet.addModule('sim-worklet.js');
+  await ctx.audioWorklet.addModule('sim-worklet.js?v=mxllxiwy');
   node = new AudioWorkletNode(ctx, 'sim', { outputChannelCount: [2], processorOptions: { module: mod } });
   node.connect(ctx.destination);
   node.port.onmessage = e => { const m = e.data; drawScreen(m.screen);
@@ -133,7 +133,7 @@ $('on').onclick = async () => {
   send = m => node.port.postMessage(m); ready = true; $('power').remove();
 };
 // quick start
-fetch('mehfil-data.json').then(r => r.json()).then(d => {
+fetch('mehfil-data.json?v=mxllxiwy').then(r => r.json()).then(d => {
   $('raga').innerHTML = d.scales.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
   $('sa').innerHTML = NOTEN.map((n, i) => `<option value="${i}">${n}</option>`).join('');
   $('theka').innerHTML = Object.entries(d.thekas).map(([n, t]) => `<option value="${n}">${n[0] + n.slice(1).toLowerCase()} (${t.matras})</option>`).join('');
@@ -153,11 +153,11 @@ $('load').onclick = () => {
   T.slice(0, len).forEach((d, i) => c.push(['step', 1, i, d < 0 ? -1 : 60 + sa + deg[d % deg.length] + 12 * Math.floor(d / deg.length)]));
   c.push(['param', 1, P.P_SLEN, len], ['param', 1, P.P_SDIV, 1], ['param', 3, P.P_E0, D.kit.TABLA]);
   th.steps.forEach((lanes, i) => c.push(['drum_step', i, lanes.reduce((a, l) => a | 1 << l, 0)]));
-  c.push(['param', 3, P.P_SLEN, th.matras], ['param', 3, P.P_SDIV, 1], ['select', 1], ['play', 1]);
-  send({ t: 'calls', list: c }); ctx.resume();
+  c.push(['param', 3, P.P_SLEN, th.matras], ['param', 3, P.P_SDIV, 1], ['select', 1]);
+  send({ t: 'calls', list: c }); ctx.resume(); setTimeout(() => send({ t: 'calls', list: [['play', 1]] }), 300);
 };
 $('song').onclick = () => ready && $('songfile').click();
-$('songfile').onchange = async () => {
+$('songfile').onchange = async () => { try {
   const f = $('songfile').files[0]; if (!f) return; $('songfile').value = '';
   const S = JSON.parse(await f.text()), P = D.P, sc = (D.scales.find(x => x.code === S.scale) || D.scales[0]).id, n = S.len, c = [['play', 0], ['clear'], ['global', D.G_BPM, S.bpm]];
   S.tracks.forEach((t, k) => {
@@ -166,8 +166,8 @@ $('songfile').onchange = async () => {
     c.push(['param', k, P.P_SLEN, n], ['param', k, P.P_SDIV, 2]);
   });
   c.push(['param', 3, P.P_E0, 5]);
-  S.drums.forEach((m, i) => c.push(['drum_step', i, m])); c.push(['param', 3, P.P_SLEN, n], ['param', 3, P.P_SDIV, 2], ['select', 1], ['play', 1]);
-  $('bpm').value = S.bpm; send({ t: 'calls', list: c }); ctx.resume();
-};
+  S.drums.forEach((m, i) => c.push(['drum_step', i, m])); c.push(['param', 3, P.P_SLEN, n], ['param', 3, P.P_SDIV, 2], ['select', 1]);
+  $('bpm').value = S.bpm; send({ t: 'calls', list: c }); ctx.resume(); setTimeout(() => send({ t: 'calls', list: [['play', 1]] }), 300); $('msg').textContent = 'Loaded: ' + (S.name || f.name);
+  } catch (e) { $('msg').textContent = 'Could not load that song file: ' + e.message; } };
 $('stop').onclick = () => ready && send({ t: 'calls', list: [['play', 0]] });
 </script></body></html>

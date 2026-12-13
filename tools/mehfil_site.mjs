@@ -28,7 +28,8 @@ const data = { P, G_BPM: lib.G.G_BPM, rate: lib.rate, kit: { TABLA: 5 + kitNames
   presets: Object.fromEntries(Object.values(ENG).map(e => [e, Object.fromEntries(presetsOf(repo, e).map((p, i) => [p.name, i]))])),
   thekas: JSON.parse(rd('build/mehfil/thekas.json')) };
 fs.writeFileSync(`${out}/mehfil-data.json`, JSON.stringify(data));
-for (const f of ['index.html', 'player.html', 'worklet.js', 'sim-worklet.js']) fs.copyFileSync(`${repo}/web/mehfil/${f}`, `${out}/${f}`);
+const build = Date.now().toString(36);   // makes browsers fetch the data and wasm that go with this page, not cached older ones
+for (const f of ['index.html', 'player.html', 'worklet.js', 'sim-worklet.js']) fs.writeFileSync(`${out}/${f}`, fs.readFileSync(`${repo}/web/mehfil/${f}`, 'utf8').replaceAll('__BUILD__', build));
 fs.copyFileSync(`${repo}/build/preview/sloop-preview.wasm`, `${out}/sloop-preview.wasm`);
 fs.copyFileSync(`${repo}/build/sim/mehfil-sim.wasm`, `${out}/mehfil-sim.wasm`);
 console.log(`docs/: ${scales.length} scales, ${LEADS.length} voices, ${Object.keys(data.thekas).length} thekas, TABLA kit ${data.kit.TABLA}`);
