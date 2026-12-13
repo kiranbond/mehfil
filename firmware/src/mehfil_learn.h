@@ -123,7 +123,7 @@ UI_SMALL static void learn_input(uint32_t pressed)   /* the buttons and knobs wh
 }
 UI_SMALL static void learn_draw(void)
 {
-    char b[16];
+    char b[24];
     uint32_t sig = ui.menu * 7u + learn.pos * 131u + learn.hit * 1009u + learn.miss * 7919u + learn.lesson * 104729u + learn.done * 1299709u + settings.palette * 15485863u;
     if (!ui.force && sig == ui.menu_sig)
         return;
@@ -131,6 +131,9 @@ UI_SMALL static void learn_draw(void)
     cv_begin(240, H_HEAD, C_BLACK);
     cv_text(4, 1, &FONT_S, "LEARN", C_HI);
     str_cpy(b, LEARN_LESSON[learn.lesson % 3u], sizeof b);
+    str_cpy(b + str_len(b), " ", 2);
+    fmt_int(b + str_len(b), (int32_t)(learn.lesson % 3u) + 1);   /* the lesson's number: UP DOWN 1/3 */
+    str_cpy(b + str_len(b), "/3", 3);
     cv_text(236 - text_w(&FONT_S, b), 1, &FONT_S, b, C_GRAY);
     cv_blit(0, Y_HEAD);
     lcd_fill(0, H_HEAD, 240, 1, C_LINE);
