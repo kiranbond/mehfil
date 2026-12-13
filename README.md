@@ -42,3 +42,7 @@ Mehfil is a fork of SLOOP by 3dSam (isod89), which is based on Felucca by Leo Ku
 ### Learn mode
 
 The simulator's Learn mode lights keys (blue) from a lesson, and you press them: **Wait for me** (the next key lights and waits), **Play along** (lights in time, with a score) or **Listen** (it plays the lesson with sound). Lessons are a raga's scale up and down, a practice phrase, or the lead of a loaded song file. It is done in the page (`web/mehfil/index.html`) so far; the firmware's key LEDs have a guide light that a device version would use.
+
+### LEARN on the device (draft)
+
+`firmware/src/mehfil_learn.h` adds MENU > SEQ > LEARN to the firmware (HOME held, SELECT to SEQ, PRESETS to LEARN, OCT+): the key to press lights, the screen names it in swara (SA RE- GA…), a right key moves on, a wrong key does nothing, and a score shows at the end. PRESETS picks the lesson: the selected track's raga up and down, a practice phrase, or the notes of the selected track's own pattern (bring a song in with the editor's Import MIDI). It runs in the simulator (`node tests/mehfil_learn_test.mjs build/sim/mehfil-sim.wasm`) and the host UI test passes; it has **not** been built for or run on an FM-1.

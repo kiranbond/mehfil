@@ -1,0 +1,32 @@
+// The firmware's LEARN screen (src/mehfil_learn.h) in the simulator: MENU > SEQ > LEARN, the key to press lights, a right key moves on,
+// a wrong key does not, and the raga's own notes come up in order. usage: node tests/mehfil_learn_test.mjs build/sim/mehfil-sim.wasm
+import fs from 'node:fs';
+const { instance } = await WebAssembly.instantiate(fs.readFileSync(process.argv[2]), {});
+const w = instance.exports; w.sim_init();
+let fails = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') + m); fails += !ok; };
+const frame = (n = 1) => { for (let f = 0; f < n; f++) { for (let b = 0; b < 3; b++) w.sim_audio(); w.sim_ui(); } };   // a frame is 2 ms of firmware time
+const press = (b, hold = 6) => { w.sim_btn(b, 1); frame(hold); w.sim_btn(b, 0); frame(6); };
+const lit = () => { const m = []; for (let k = 0; k < 27; k++) if (w.sim_led(14 + k) & 1) m.push(k); return m; };
+w.sim_param(0, 25, 0); w.sim_param(0, 26, 16); w.sim_select(0); frame(10);      // Sa = C, Bhairav
+w.sim_btn(6, 1); frame(450); w.sim_btn(6, 0); frame(6);                           // HOME held 0.9 s: the menu
+for (let i = 0; i < 3; i++) { w.sim_enc(0, 1); frame(8); }                         // SELECT: the SEQ section
+w.sim_enc(2, 1); frame(8); w.sim_enc(2, 1); frame(8);                              // PRESETS: the cursor to LEARN
+press(13); frame(6);                                                               // OCT+ opens it
+check(lit().length === 1 && lit()[0] === 7, `Sa lit first (key ${lit()})`);
+const want = [7, 8, 11, 12, 14, 15, 18, 19, 18, 15, 14, 12, 11, 8, 7]; const got = [];   // Bhairav up and down: S r G m P d N S' ...
+for (let i = 0; i < want.length; i++) { const t = lit()[0]; got.push(t); const wrong = (t + 2) % 27;
+  w.sim_key(wrong, 1); frame(4); w.sim_key(wrong, 0); frame(4);
+  if (lit()[0] !== t) { check(false, `a wrong key moved the lesson on at ${i}`); break; }
+  w.sim_key(t, 1); frame(4); w.sim_key(t, 0); frame(4); }
+check(JSON.stringify(got.slice(0, 7)) === JSON.stringify(want.slice(0, 7)), `the raga's notes in order: ${got.slice(0, 8)}`);
+check(JSON.stringify(got) === JSON.stringify(want), `the descent too: ${got}`);
+frame(10); check(lit().length === 0, 'nothing lit once it is done (' + lit() + ')');
+w.sim_key(10, 1); frame(4); w.sim_key(10, 0); frame(6); check(lit()[0] === 7, 'any key after the end starts again');
+press(12); frame(6); check(lit().length === 0, 'OCT- goes back to the menu');
+// TRACK lesson: the selected track's own notes (here 5 steps on track 2, one rest)
+w.sim_select(1); for (const [i, n] of [[0, 60], [1, 62], [2, -1], [3, 67], [4, 72], [5, 55]]) w.sim_step(1, i, n); w.sim_param(1, 29, 6);
+press(13); frame(6);                                                                 // OCT+ on LEARN again (the menu cursor is still there)
+w.sim_enc(2, 1); frame(8); w.sim_enc(2, 1); frame(8);                                 // PRESETS twice: UP DOWN > PHRASE > TRACK
+const tr = []; for (let i = 0; i < 6 && lit().length; i++) { const t = lit()[0]; tr.push(t); w.sim_key(t, 1); frame(4); w.sim_key(t, 0); frame(4); }
+check(JSON.stringify(tr) === JSON.stringify([7, 9, 14, 19, 2]), `the TRACK lesson is the track's notes (keys ${tr})`);
+console.log(fails ? fails + ' failed' : 'learn ok'); process.exit(fails ? 1 : 0);

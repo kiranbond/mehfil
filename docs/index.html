@@ -137,9 +137,9 @@ $('on').onclick = async () => {
   // iOS Safari only starts audio from inside the tap: make and resume the context now, before anything is awaited
   try { navigator.audioSession && (navigator.audioSession.type = 'playback'); } catch (e) {}   // sound even with the ringer switch on silent (Safari 16.4+)
   ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' }); ctx.resume();
-  D = await (await fetch('mehfil-data.json?v=mxm7mzx3')).json();
-  const mod = await WebAssembly.compileStreaming(fetch('mehfil-sim.wasm?v=mxm7mzx3'));
-  await ctx.audioWorklet.addModule('sim-worklet.js?v=mxm7mzx3');
+  D = await (await fetch('mehfil-data.json?v=mxm8h9n9')).json();
+  const mod = await WebAssembly.compileStreaming(fetch('mehfil-sim.wasm?v=mxm8h9n9'));
+  await ctx.audioWorklet.addModule('sim-worklet.js?v=mxm8h9n9');
   node = new AudioWorkletNode(ctx, 'sim', { outputChannelCount: [2], processorOptions: { module: mod } });
   node.connect(ctx.destination);
   node.port.onmessage = e => { const m = e.data; drawScreen(m.screen);
@@ -148,7 +148,7 @@ $('on').onclick = async () => {
   send = m => node.port.postMessage(m); ready = true; learnList(); $('power').remove();
 };
 // quick start
-fetch('mehfil-data.json?v=mxm7mzx3').then(r => r.json()).then(d => {
+fetch('mehfil-data.json?v=mxm8h9n9').then(r => r.json()).then(d => {
   $('raga').innerHTML = d.scales.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
   $('sa').innerHTML = NOTEN.map((n, i) => `<option value="${i}">${n}</option>`).join('');
   $('theka').innerHTML = Object.entries(d.thekas).map(([n, t]) => `<option value="${n}">${n[0] + n.slice(1).toLowerCase()} (${t.matras})</option>`).join('');

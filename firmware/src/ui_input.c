@@ -105,6 +105,8 @@ UI_SMALL static uint32_t keys_lit(void)
 {
     uint32_t m = 0, i, blink = (fm1_ms / 125u) & 1u;
     track_t *t = TSEL;
+    if (ui.menu == 3)                              /* Mehfil LEARN: the key to press (mehfil_learn.h) */
+        return learn_lit() | fm1_in.notes;
     switch (ui.layer) {
     case LY_FX:
         return punch.req >= 0 ? 1u << punch_key_of_fx((uint32_t)punch.req) : 0u;
@@ -1135,6 +1137,8 @@ UI_SMALL static void ui_input(void)
         thr_req = 0;
         if (!ui.home_t0)
             menu_input(pressed);
+        if (ui.menu == 3)                               /* Mehfil LEARN: the keys just pressed */
+            learn_notes(notes);
         return;
     }
     if (!on_notes_page() && !on_drum_page())
