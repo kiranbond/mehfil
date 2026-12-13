@@ -367,6 +367,13 @@ KITS = [
 ]
 
 
+try:   # Mehfil: Indian percussion kits (tools/mehfil_kits.py)
+    from mehfil_kits import MEHFIL_KITS
+    KITS += MEHFIL_KITS
+except ImportError:
+    pass
+
+
 # (2.7) the kicks heard on a small speaker: a 50 Hz sine is felt on a big system, but the FM-1's speaker,
 # a phone or earbuds play nothing below ~100 Hz, so only the click was left ("a crackle, very quiet"). The
 # sine and triangle kicks get the drive for harmonics up there (100 .. 300 Hz), a pitch sweep at least
