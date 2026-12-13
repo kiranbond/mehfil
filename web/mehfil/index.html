@@ -121,9 +121,11 @@ addEventListener('keyup', ev => { const c = ev.key.toLowerCase();
 // start
 $('on').onclick = async () => {
   $('on').disabled = true; $('on').textContent = 'Loading…';
+  // iOS Safari only starts audio from inside the tap: make and resume the context now, before anything is awaited
+  try { navigator.audioSession && (navigator.audioSession.type = 'playback'); } catch (e) {}   // sound even with the ringer switch on silent (Safari 16.4+)
+  ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' }); ctx.resume();
   D = await (await fetch('mehfil-data.json?v=__BUILD__')).json();
   const mod = await WebAssembly.compileStreaming(fetch('mehfil-sim.wasm?v=__BUILD__'));
-  ctx = new AudioContext({ sampleRate: D.rate, latencyHint: 'interactive' });
   await ctx.audioWorklet.addModule('sim-worklet.js?v=__BUILD__');
   node = new AudioWorkletNode(ctx, 'sim', { outputChannelCount: [2], processorOptions: { module: mod } });
   node.connect(ctx.destination);
