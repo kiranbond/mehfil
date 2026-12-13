@@ -1,1 +1,144 @@
-<!doctype html><meta charset="utf-8"><title>SLOOP</title><meta http-equiv="refresh" content="0; url=webapp/installer/"><a href="webapp/installer/">SLOOP installer</a>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mehfil: Indian classical firmware for the M-VAVE FM-1</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#14110f;--card:#1f1a17;--line:#352c26;--ink:#f1e8dc;--dim:#a89c8d;--acc:#e0a458;--acc2:#c4724a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:24px 16px 48px}
+main{max-width:760px;margin:0 auto}h1{font-size:30px;margin:0}p.sub{color:var(--dim);margin:2px 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:0 0 4px}
+select,input[type=range]{width:100%}select{background:#2a231f;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+button{font:inherit;color:var(--ink);background:#2a231f;border:1px solid var(--line);border-radius:10px;padding:10px 16px;cursor:pointer}
+button.go{background:var(--acc);color:#1a1209;border-color:var(--acc);font-weight:600;min-width:110px}
+button:disabled{opacity:.5;cursor:default}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.swaras{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}.sw{padding:2px 10px;border-radius:999px;background:#2a231f;border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.sw.komal{color:#8fc1e3}.sw.tivra{color:#e3a08f}
+.keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.key{width:54px;height:92px;border-radius:8px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:6px 0;user-select:none;touch-action:none;background:#2a231f;border:1px solid var(--line)}
+.key.on{background:var(--acc);color:#1a1209}.key small{color:var(--dim)}.key.on small{color:#1a1209}
+.bols{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.bol{padding:3px 8px;border-radius:6px;background:#2a231f;border:1px solid var(--line);font-size:14px}.bol.on{background:var(--acc2);border-color:var(--acc2)}.bol.sam{border-color:var(--acc)}
+.note{color:var(--dim);font-size:14px}a{color:var(--acc)}#status{color:var(--dim);margin-left:8px}
+</style></head><body><main>
+<h1>Mehfil</h1>
+<p class="sub">Indian classical firmware for the M-VAVE FM-1, running in your browser. This is the firmware's own sound engine (a build of SLOOP with Mehfil's changes), not a recording.</p>
+<div class="card"><div class="row"><button class="go" id="play">Play</button><span id="status">Loading…</span></div></div>
+<div class="card"><div class="grid">
+<div><label for="raga">Raga / thaat (just tuning)</label><select id="raga"></select></div>
+<div><label for="sa">Sa (key)</label><select id="sa"></select></div>
+<div><label for="theka">Tabla theka</label><select id="theka"></select></div>
+<div><label for="bpm">Tempo <span id="bpmv"></span></label><input type="range" id="bpm" min="50" max="180" value="100"></div>
+<div><label for="lead">Lead voice</label><select id="lead"></select></div>
+<div><label for="drone">Drone</label><select id="drone"><option>TANPURA</option><option>SHRUTI BOX</option></select></div>
+</div>
+<div class="swaras" id="swaras"></div>
+<div class="row" style="margin-top:12px"><label style="margin:0"><input type="checkbox" id="mDrone" checked> drone</label><label style="margin:0"><input type="checkbox" id="mLead" checked> lead phrase</label><label style="margin:0"><input type="checkbox" id="mTabla" checked> tabla</label></div>
+<div class="bols" id="bols"></div></div>
+<div class="card"><label>Play the raga (the same voice as the lead: click, touch, or keys A S D F G H J K L ;)</label><div class="keys" id="keys"></div></div>
+<p class="note">Each note is tuned in just intonation around Sa (komal and tivra notes sit a few cents away from a piano's), the way the firmware tunes them. Sitar, tanpura and the drum sounds are SLOOP's; sarangi, santoor, veena, bansuri, shehnai, harmonium, shruti box and the tabla and dholak kits are new in Mehfil. The sounds were shaped by measurement, not by ear, so tell us what to change. Source: <a href="https://github.com/kiranbond/mehfil">github.com/kiranbond/mehfil</a> (GPL-3.0, based on SLOOP).</p>
+</main>
+<script>
+const SW = ['S','r','R','g','G','m','M','P','d','D','n','N'], NOTEN = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const $ = (id) => document.getElementById(id);
+let D, node, ctx, started = false, playing = false, timer;
+const setStatus = (t) => ($('status').textContent = t);
+const send = (list) => node && node.port.postMessage(list);
+const call = (fn, ...args) => ({ fn, args });
+const step = (k, i, b10) => ({ fn: 'step', args: [k, i], put: new Uint8Array([...b10, 0, 0]) });
+const noteStep = (n) => n == null ? step(0, 0, [0,0,0,0, 0, 2, 0, 0, 0, 0]).put.slice(0, 10) : [n,0,0,0, 1, 0, 0, 100, 0, 0];
+function presetCalls(k, v) {
+  const P = D.P, c = [call('track', k, v.engine, v.index)];
+  v.e.forEach((x, i) => c.push(call('param', k, P.P_E0 + i, x)));
+  ['P_ATK','P_DEC','P_SUS','P_REL'].forEach((id, i) => c.push(call('param', k, P[id], v.env[i])));
+  c.push(call('param', k, P.P_ED_FX, v.trim), call('param', k, P.P_ED_FLT, v.fenv), call('param', k, P.P_VOICE, v.mono ? 2 : 0));
+  ['P_DIST','P_CHOR','P_DLY','P_REV'].forEach((id, i) => c.push(call('param', k, P[id], v.fx[i])));
+  v.xp.forEach(([id, x]) => c.push(call('param', k, P[id], x)));
+  return c;
+}
+const scale = () => D.scales.find(s => s.id === +$('raga').value);
+const degrees = () => SW.map((_, i) => i).filter(i => scale().mask >> i & 1);
+function phrase() {   // a walk up and down the raga's degrees, in 1/8 steps
+  const T = [0,1,2,3,4,-1,4,3, 2,3,2,1,0,-1,-1,-1, 4,5,4,3,2,-1,3,2, 1,2,1,0,-1,-1,0,-1], dg = degrees(), sa = +$('sa').value;
+  return T.map(d => d < 0 ? null : 60 + sa + dg[d % dg.length] + 12 * Math.floor(d / dg.length));
+}
+function setupCalls() {
+  const P = D.P, sa = +$('sa').value, c = [], matras = D.thekas[$('theka').value].matras;
+  c.push(call('global', D.G_BPM, +$('bpm').value));
+  for (const k of [0, 1, 2]) c.push(call('param', k, P.P_ROOT, sa), call('param', k, P.P_SCALE, +$('raga').value));
+  c.push(...presetCalls(0, D.drones[$('drone').value]), ...presetCalls(1, D.leads[$('lead').value]), ...presetCalls(2, D.leads[$('lead').value]));
+  // drone: tanpura strings Pa Sa Sa Sa(low) every half note; the shruti box holds Sa and Pa (started with play)
+  [43, 48, 48, 36].forEach((n, i) => c.push(step(0, i, $('drone').value === 'TANPURA' ? noteStep(n + sa) : noteStep(null))));
+  c.push(call('param', 0, P.P_SLEN, 4), call('param', 0, P.P_SDIV, 6));
+  const ph = phrase(), len = Math.floor(32 / matras) * matras;
+  ph.slice(0, len).forEach((n, i) => c.push(step(1, i, noteStep(n))));
+  c.push(call('param', 1, P.P_SLEN, len), call('param', 1, P.P_SDIV, 1));
+  c.push(call('param', 3, P.P_E0, D.kit.TABLA));
+  D.thekas[$('theka').value].steps.forEach((lanes, i) => { const m = lanes.reduce((a, l) => a | 1 << l, 0); c.push(step(3, i, [m & 255, m >> 8, 0,0,0,0,0,0,0,0])); });
+  c.push(call('param', 3, P.P_SLEN, matras), call('param', 3, P.P_SDIV, 1));
+  for (const [k, id] of [[0, 'mDrone'], [1, 'mLead'], [3, 'mTabla']]) c.push(call('param', k, P.P_MUTE, $(id).checked ? 0 : 1));
+  return c;
+}
+function holdDrone(on) {
+  if ($('drone').value !== 'SHRUTI BOX') return;
+  const sa = +$('sa').value; send([call('note', 0, 48 + sa, on ? 1 : 0), call('note', 0, 55 + sa, on ? 1 : 0)]);
+}
+function refresh() {
+  if (!started) return;
+  holdDrone(false); send(setupCalls()); if (playing) holdDrone(true);
+  showRaga(); showBols();
+}
+function showRaga() {
+  $('swaras').innerHTML = degrees().map(i => `<span class="sw ${[1,3].includes(i) || [8,10].includes(i) ? 'komal' : i === 6 ? 'tivra' : ''}">${SW[i]}</span>`).join('') +
+    `<span class="note" style="margin-left:6px;align-self:center">Sa = ${NOTEN[+$('sa').value]}</span>`;
+  buildKeys();
+}
+function showBols() {
+  const t = D.thekas[$('theka').value]; let pos = 0;
+  $('bols').innerHTML = t.bols.map((b, i) => { const sam = [...t.vibhag].reduce((a, v) => (a.push(a[a.length-1] + v), a), [0]).includes(i); return `<span class="bol ${sam ? 'sam' : ''}" id="b${i}">${b}</span>`; }).join('');
+}
+function buildKeys() {
+  const dg = degrees(), sa = +$('sa').value, el = $('keys'); el.innerHTML = '';
+  const letters = 'asdfghjkl;'.split('');
+  for (let i = 0; i < 10; i++) {
+    const n = 60 + sa + dg[i % dg.length] + 12 * Math.floor(i / dg.length), k = document.createElement('div');
+    k.className = 'key'; k.innerHTML = `<b>${SW[dg[i % dg.length]]}${i >= dg.length ? "'" : ''}</b><small>${letters[i]}</small>`; k.dataset.note = n; k.dataset.key = letters[i];
+    el.appendChild(k);
+  }
+}
+async function init() {
+  D = await (await fetch('mehfil-data.json')).json();
+  $('raga').innerHTML = D.scales.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  $('sa').innerHTML = NOTEN.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+  $('theka').innerHTML = Object.entries(D.thekas).map(([n, t]) => `<option value="${n}">${n[0] + n.slice(1).toLowerCase()} (${t.matras})</option>`).join('');
+  $('lead').innerHTML = Object.keys(D.leads).map(n => `<option>${n}</option>`).join('');
+  $('raga').value = D.scales.find(s => s.code === 'BHRV').id;
+  showRaga(); showBols(); setStatus('Press Play'); $('play').disabled = false;
+}
+async function boot() {
+  const module = await WebAssembly.compile(await (await fetch('sloop-preview.wasm')).arrayBuffer());
+  ctx = new AudioContext({ sampleRate: D.rate });
+  await ctx.audioWorklet.addModule('worklet.js');
+  node = new AudioWorkletNode(ctx, 'mehfil', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { module } });
+  node.connect(ctx.destination); started = true; send(setupCalls());
+}
+$('play').onclick = async () => {
+  $('play').disabled = true;
+  try { if (!started) await boot(); await ctx.resume(); } catch (e) { setStatus('Audio failed: ' + e.message); $('play').disabled = false; return; }
+  playing = !playing; $('play').disabled = false;
+  if (playing) { send(setupCalls()); send([call('play', 1)]); holdDrone(true); $('play').textContent = 'Stop'; setStatus('Playing'); }
+  else { send([call('play', 0), call('panic')]); holdDrone(false); $('play').textContent = 'Play'; setStatus('Stopped'); }
+};
+for (const id of ['raga','sa','theka','lead','drone','mDrone','mLead','mTabla']) $(id).addEventListener('change', refresh);
+$('bpm').addEventListener('input', () => { $('bpmv').textContent = $('bpm').value; if (started) send([call('global', D.G_BPM, +$('bpm').value)]); });
+$('bpmv').textContent = $('bpm').value;
+// the keys: the lead voice on its own track (2), through the raga's tuning
+async function ensure() { if (!started) { try { await boot(); await ctx.resume(); setStatus('Ready'); } catch (e) { setStatus('Audio failed: ' + e.message); } } else if (ctx.state !== 'running') await ctx.resume(); }
+const down = async (el) => { if (el.classList.contains('on')) return; await ensure(); el.classList.add('on'); send([call('note', 2, +el.dataset.note, 1)]); };
+const up = (el) => { if (!el.classList.contains('on')) return; el.classList.remove('on'); send([call('note', 2, +el.dataset.note, 0)]); };
+$('keys').addEventListener('pointerdown', e => { const k = e.target.closest('.key'); if (k) { k.setPointerCapture(e.pointerId); down(k); } });
+$('keys').addEventListener('pointerup', e => { const k = e.target.closest('.key'); if (k) up(k); });
+$('keys').addEventListener('pointercancel', e => { const k = e.target.closest('.key'); if (k) up(k); });
+addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || /SELECT|INPUT/.test(e.target.tagName)) return; const k = document.querySelector(`.key[data-key="${e.key}"]`); if (k) down(k); });
+addEventListener('keyup', e => { const k = document.querySelector(`.key[data-key="${e.key}"]`); if (k) up(k); });
+$('play').disabled = true; init().catch(e => setStatus('Could not load: ' + e.message));
+</script></body></html>

@@ -1,19 +1,32 @@
 # Mehfil
 
-Indian classical firmware for the M-VAVE FM-1 pocket synth: raga scales played in just intonation (shruti) around a movable Sa, with sitar, tanpura and hand-drum voices, built on [SLOOP](https://github.com/isod89/sloop-fm1).
+Indian classical firmware for the M-VAVE FM-1 pocket synth, built on [SLOOP](https://github.com/isod89/sloop-fm1) (2.8.5): raga scales in just intonation around a movable Sa, Indian voices, a tabla and dholak kit with thekas.
 
-**Status: early.** What works so far, measured in the browser audio build:
-- Six Indian scales: Bhairav, Todi, Purvi and Marwa thaats, and ragas Malkauns and Durga. The other thaats are SLOOP's MAJ, LYD, MIX, DOR, MIN and PHRY.
-- Just-intonation tuning for those scales around Sa (the track's ROOT), accurate to within 3 cents of the ratios.
-- SLOOP's own SITAR, TANPURA and HAND DRUM sounds.
+**Try it in your browser: https://kiranbond.github.io/mehfil/** (the firmware's own sound engine, compiled to WebAssembly; pick a raga, Sa, theka, tempo and lead voice, or play the raga on the keys).
 
-Planned: tabla thekas, bansuri / harmonium / sarangi presets, meend and gamak ornaments, Mehfil branding, a playable browser page.
+**Status: early, browser-only.** Nothing here has been flashed to an FM-1 yet, and the sounds were shaped by measurement (pitch, level, decay), not by ear. A flashable build needs JieLi's toolchain (see SLOOP's [BUILDING.md](BUILDING.md)).
 
-## Try the tuning test
+## What is in it
+- **Ten thaats and two ragas, in just tuning.** Bilawal, Kalyan, Khamaj, Kafi, Asavari, Bhairavi, Bhairav, Todi, Purvi, Marwa, and ragas Malkauns and Durga. They are in SLOOP's scale list (`SEL` > `SCL`). Notes are tuned in just intonation relative to Sa = the track's `ROOT` (komal re +12 cents, shuddha ga -14, tivra ma -10, and so on), within 3 cents of the ratios. SLOOP's own scales stay equal-tempered.
+- **Voices** (in the PRESETS list): sarangi, santoor, veena, sitar meend (glide), bansuri, shehnai, harmonium, shruti box. SLOOP's own sitar, tanpura and tabla hand-drum are there too. Meend is a mono, legato voice with glide: play two keys together or use a SLIDE step.
+- **TABLA and DHOLAK drum kits**, and **thekas** for teentaal, keherwa, dadra, rupak and jhaptaal (`tools/mehfil_thekas.py`; one step per matra, dha = na + ge). The kits' lane names are still SLOOP's (kick, snare, ...); `tools/mehfil_kits.py` says which bol is which.
+- Not done: gamak (fast ornament) as a gesture, compound bols (ektaal), loading thekas from the device's own screens, a flashable build.
+
+## How it is organised
+Mehfil's code is in a few new files, and SLOOP's own files differ from upstream by one-line hooks:
+- `firmware/src/mehfil.h`: scales, tuning, voice presets, levels. Hooks in `core.h`, `params.c`, `seq.c`, `voice.c`, `engines.c`, `eng_phys.c`, `eng_trio.c`, `eng_formant.c`, `ui.c`.
+- `tools/mehfil_kits.py`, `tools/mehfil_thekas.py`, `tools/mehfil_site.mjs` (builds `docs/`), `web/mehfil/` (the page).
+- `tests/mehfil_*`: pitch, voice and kit tests and a demo renderer, all through the wasm build.
+
+## Build the demo and run the tests
 ```
-python3 tools/build_preview.py            # needs clang and wasm-ld
+python3 tools/build_preview.py                 # needs clang and wasm-ld
+python3 tools/mehfil_kits.py build/mehfil && python3 tools/mehfil_thekas.py build/mehfil/thekas.json
 node tests/mehfil_pitch_test.mjs build/preview/sloop-preview.wasm
+node tests/mehfil_voice_test.mjs .
+node tools/mehfil_site.mjs                     # writes docs/ (GitHub Pages: Settings > Pages > main, /docs)
+LEAD=BANSURI SCALE=20 node tests/mehfil_demo.mjs . KEHERWA 110 30 demo.wav
 ```
 
 ## Credits and licence
-Mehfil is a fork of SLOOP by 3dSam (isod89), which is based on Felucca by Leo Kuroshita / Hugelton Instruments. GPL-3.0-only, see [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md); the upstream README is kept as [SLOOP-README.md](SLOOP-README.md).
+Mehfil is a fork of SLOOP by 3dSam (isod89), which is based on Felucca by Leo Kuroshita / Hugelton Instruments. GPL-3.0-only: see [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md). The upstream README is kept as [SLOOP-README.md](SLOOP-README.md).

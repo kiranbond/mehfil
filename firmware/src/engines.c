@@ -105,5 +105,5 @@ _Static_assert(ENGI_GRAIN == 8u && ENGI_PHYS == 10u && ENGI_NOISE == 11u && ENGI
 #include "preset_trim.h"
 static int16_t preset_trim(uint32_t e, uint32_t pi)
 {
-    return e < PT_ENGINES && pi < PT_MAX ? PRESET_TRIM[e][pi] : 0;
+    return e < PT_ENGINES && pi < PT_MAX ? (int16_t)(PRESET_TRIM[e][pi] + mehfil_trim(e, pi)) : 0;   /* Mehfil */
 }

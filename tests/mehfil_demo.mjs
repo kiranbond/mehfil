@@ -1,28 +1,22 @@
-// Renders a demo of Mehfil through the browser audio build: a tanpura drone, a sitar phrase in raga Bhairav (just
+// Renders a demo of Mehfil through the browser audio build: a tanpura drone, the lead (LEAD, default SITAR) playing a phrase in raga Bhairav (just
 // tuning around Sa) and a tabla theka. usage: node mehfil_demo.mjs REPO_DIR THEKA BPM SECONDS OUT.wav
 import fs from 'node:fs';
 const [repo, thekaName = 'TEENTAAL', bpm = '100', secs = '24', out = 'mehfil-demo.wav'] = process.argv.slice(2);
 const read = f => fs.readFileSync(`${repo}/${f}`, 'utf8');
-const { instance } = await WebAssembly.instantiate(fs.readFileSync(`${repo}/build/preview/sloop-preview.wasm`), {});
-const w = instance.exports;
-// parameter ids, from the enums in core.h (per-track P_*, globals G_*)
-const core = read('firmware/src/core.h');
-const enumIds = (marker) => { const i = core.indexOf(marker), j = core.indexOf('};', i);
-  return core.slice(i + marker.length, j).replace(/\/\*[\s\S]*?\*\//g, '').match(/[A-Z][A-Z0-9_]*(?=\s*[,}\n]|\s*$)/g)
-    .filter(x => /^[PG]_/.test(x)).reduce((o, x, n) => (o[x] = n, o), {}); };
-const P = enumIds('enum {                          /* per-track parameters */'), G = enumIds('enum {                          /* global parameters */');
-if (P.P_ROOT !== 25) throw new Error('parameter ids parsed wrongly: ' + P.P_ROOT);
-const presetIndex = name => { const src = read('firmware/src/eng_phys.c'), i = src.indexOf('PHYS_PRESETS[] = {'),
-  names = [...src.slice(i, src.indexOf('};', i)).matchAll(/^\s*\{"([A-Z0-9 ]+)",/gm)].map(m => m[1]); return names.indexOf(name); };
-const ENG_PHYS = 10, rate = w.preview_rate(), n = w.preview_frames();
+import { load, presets, presetsOf, useTrack, ENG } from './mehfil_lib.mjs';
+const lib = await load(repo), { w, P, G } = lib;
+const rate = lib.rate, n = lib.frames, PH = presets(repo, 'eng_phys.c', 'PHYS_PRESETS[] = {'), ph = name => PH.find(p => p.name === name);
 w.preview_init();
 const mem = () => new Uint8Array(w.memory.buffer);
 const put = bytes => mem().set(bytes, w.preview_buffer());
 // tracks: 0 tanpura, 1 sitar, 3 drums (the factory TABLA kit: P_E0 = DRUM_SAMPLED (5) + its place in DS_KIT_NAME_LIST)
 w.preview_global(G.G_BPM, +bpm);
-w.preview_track(0, ENG_PHYS, presetIndex('TANPURA'));
-w.preview_track(1, ENG_PHYS, presetIndex('SITAR'));
-for (const k of [0, 1]) { w.preview_param(k, P.P_ROOT, 0); w.preview_param(k, P.P_SCALE, 16); }   // Sa = C, BHRV (Bhairav, just tuning)
+useTrack(lib, 0, ENG.PHYS, ph('TANPURA'), PH);
+const LEADS = { SITAR: ENG.PHYS, 'SITAR MEND': ENG.PHYS, VEENA: ENG.PHYS, SARANGI: ENG.PHYS, SANTOOR: ENG.PHYS, BANSURI: ENG.FORMANT, SHEHNAI: ENG.FORMANT, HARMONIUM: ENG.TRIO };
+const lead = process.env.LEAD || 'SITAR', leadEng = LEADS[lead], leadAll = presetsOf(repo, leadEng);
+useTrack(lib, 1, leadEng, leadAll.find(p => p.name === lead), leadAll);
+const scale = +(process.env.SCALE || 16);   // 16 BHRV (Bhairav), 20 MALK (Malkauns): Sa = C, just tuning
+for (const k of [0, 1]) { w.preview_param(k, P.P_ROOT, 0); w.preview_param(k, P.P_SCALE, scale); }
 const theka = JSON.parse(fs.readFileSync(`${repo}/build/mehfil/thekas.json`))[thekaName];
 if (!theka) throw new Error('no theka ' + thekaName);
 const DRUM_TRACK = 3;
@@ -35,11 +29,14 @@ w.preview_param(DRUM_TRACK, P.P_SLEN, theka.matras); w.preview_param(DRUM_TRACK,
 // tanpura: Pa Sa Sa Sa(low), one string every 1/4
 const tanpura = [43, 48, 48, 36];
 tanpura.forEach((nt, i) => setStep(0, i, [nt,0,0,0, 1, 0, 0, 100, 0, 0]));
-w.preview_param(0, P.P_SLEN, 4); w.preview_param(0, P.P_SDIV, 0);
+w.preview_param(0, P.P_SLEN, 4); w.preview_param(0, P.P_SDIV, 6);   // one string every half note
 // sitar: a phrase in Bhairav, 32 steps of 1/8 (S r G m P - d P m G r S ...): C Db E F G Ab; MIDI C4 = 60
-const phrase = [60,61,64,65,67,0,67,65, 64,65,64,61,60,0,0,0, 67,68,67,65,64,0,65,64, 61,64,61,60,0,0,60,0];
-phrase.forEach((nt, i) => setStep(1, i, nt ? [nt,0,0,0, 1, 0, 0, 100, 0, 0] : [0,0,0,0, 0, 2, 0, 0, 0, 0]));
-w.preview_param(1, P.P_SLEN, 32); w.preview_param(1, P.P_SDIV, 1);
+const phrase = scale === 20
+  ? [60,63,65,68,70,0,68,65, 63,65,63,60,0,0,0,0, 70,72,70,68,65,0,68,65, 63,65,63,60,0,0,60,0]    // Malkauns: S g m d n
+  : [60,61,64,65,67,0,67,65, 64,65,64,61,60,0,0,0, 67,68,67,65,64,0,65,64, 61,64,61,60,0,0,60,0];  // Bhairav: S r G m P d
+const leadLen = Math.floor(32 / theka.matras) * theka.matras;
+phrase.slice(0, leadLen).forEach((nt, i) => setStep(1, i, nt ? [nt,0,0,0, 1, 0, 0, 100, 0, 0] : [0,0,0,0, 0, 2, 0, 0, 0, 0]));
+w.preview_param(1, P.P_SLEN, leadLen); w.preview_param(1, P.P_SDIV, 1);
 const only = (process.env.TRACKS || '0,1,3').split(',').map(Number);
 for (const k of [0, 1, 3]) w.preview_param(k, P.P_MUTE, only.includes(k) ? 0 : 1);
 w.preview_play(1);
