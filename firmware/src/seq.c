@@ -36,6 +36,14 @@ static const uint16_t SCALE_MASK[] = {
     (1 << 0) | (1 << 2) | (1 << 4) | (1 << 6) | (1 << 8) | (1 << 10),              /* WHOLE */
     (1 << 0) | (1 << 1) | (1 << 3) | (1 << 4) | (1 << 6) | (1 << 7) | (1 << 9) | (1 << 10), /* DIMHW */
     (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 6) | (1 << 8) | (1 << 9) | (1 << 11), /* DIMWH */
+    /* Mehfil: Indian scales, from SCALE_INDIAN_FIRST. Bilawal, Kalyan, Khamaj, Kafi, Asavari and Bhairavi are
+     * MAJ, LYD, MIX, DOR, MIN and PHRY above. */
+    (1 << 0) | (1 << 1) | (1 << 4) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 11),   /* BHRV  Bhairav thaat: S r G m P d N */
+    (1 << 0) | (1 << 1) | (1 << 3) | (1 << 6) | (1 << 7) | (1 << 8) | (1 << 11),   /* TODI  Todi thaat: S r g M P d N */
+    (1 << 0) | (1 << 1) | (1 << 4) | (1 << 6) | (1 << 7) | (1 << 8) | (1 << 11),   /* PURV  Purvi thaat: S r G M P d N */
+    (1 << 0) | (1 << 1) | (1 << 4) | (1 << 6) | (1 << 7) | (1 << 9) | (1 << 11),   /* MARW  Marwa thaat: S r G M P D N */
+    (1 << 0) | (1 << 3) | (1 << 5) | (1 << 8) | (1 << 10),                         /* MALK  raga Malkauns: S g m d n */
+    (1 << 0) | (1 << 2) | (1 << 5) | (1 << 7) | (1 << 9),                          /* DURG  raga Durga: S R m P D */
 };
 #define NSCALES (sizeof SCALE_MASK / sizeof SCALE_MASK[0])
 #define SEQ_NONE 0xFFFFFFFFu

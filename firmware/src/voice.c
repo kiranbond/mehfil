@@ -261,6 +261,21 @@ static int32_t glide_ticks(int32_t g)                    /* control ticks of TIM
     int32_t k = (int32_t)ENV_LIN[g & 127];
     return k ? (int32_t)((1u << 24) / (uint32_t)k) : 1;
 }
+/* Mehfil: just intonation around Sa (the track's ROOT), for the Indian scales. Offset from equal temperament in
+ * 1/16 semitone (6.25 cents) for each degree above Sa: S r R g G m M P d D n N, with 16/15 9/8 6/5 5/4 4/3 45/32
+ * 3/2 8/5 5/3 16/9 15/8. (Rounded to 1/16 semitone: within 3 cents of the ratio.) */
+static int32_t shruti_off16(const track_t *t, int32_t note)
+{
+    static const int8_t OFF[12] = {0, 2, 1, 3, -2, 0, -2, 0, 2, -2, -1, -2};
+    int32_t deg;
+    if (t->p[P_SCALE] < SCALE_INDIAN_FIRST)
+        return 0;
+    deg = (note - t->p[P_ROOT]) % 12;
+    if (deg < 0)
+        deg += 12;
+    return OFF[deg];
+}
+
 static void glide_set(track_t *t, voice_t *v, int glide)
 {
     int32_t d, ticks;
@@ -316,7 +331,7 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
     v->active = 1;
     v->stage = 1;
     v->age = ++vage;
-    v->pitch16 = (int32_t)note * 16;
+    v->pitch16 = (int32_t)note * 16 + shruti_off16(t, (int32_t)note);
     glide_set(t, v, glide);
     v->penv = 32767;                                    /* the pitch envelope starts over (not on legato) */
     if (!sounding) {
@@ -412,7 +427,7 @@ static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int g
                 v->pend |= VP_UNI;                          /* (a sample's, after its fade: spread as it starts) */
         } else {                                            /* legato: new pitch, same envelope */
             v->note = (uint8_t)note;
-            v->pitch16 = (int32_t)note * 16;
+            v->pitch16 = (int32_t)note * 16 + shruti_off16(t, (int32_t)note);
             if (vel > v->vel && nv == 1u)
                 v->vel = (uint8_t)vel;
             glide_set(t, v, glide);

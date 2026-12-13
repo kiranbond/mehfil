@@ -406,3 +406,7 @@ static volatile uint32_t fm1_ms;  /* milliseconds since boot (TIMER4-based, TIME
 /* Two early failed boots -> USB recovery; recovery reset -> mask-ROM UBOOT. */
 #include "bootguard.h"
 bootguard_t bootguard __attribute__((section(".noinit")));
+
+/* Mehfil: the scales from this index on (params.c N_SCALE, seq.c SCALE_MASK) are Indian and sound in just
+ * intonation (shruti) around Sa = the track's ROOT: voice.c shruti_off16. */
+#define SCALE_INDIAN_FIRST 16
