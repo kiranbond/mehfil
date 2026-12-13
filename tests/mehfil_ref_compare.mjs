@@ -1,13 +1,13 @@
-// Measures a reference WAV (any 16/24-bit PCM) and the same note through a Mehfil voice, side by side: fundamental error,
+// Measures a reference WAV (any 16/24-bit PCM or 32-bit float) and the same note through a Mehfil voice, side by side: fundamental error,
 // harmonic levels, noise, attack and decay. The reference is only measured, never copied.
 // usage: node tests/mehfil_ref_compare.mjs REPO ENGINE PRESET MIDI_NOTE REF.wav [trim]
 import fs from 'node:fs';
 import { load, presetsOf, useTrack } from './mehfil_lib.mjs';
 const [repo, engine, preset, note, ref, trim] = process.argv.slice(2);
 function wav(file) { const b = fs.readFileSync(file); let o = 12, fmt, data;
-  while (o < b.length) { const id = b.toString('ascii', o, o + 4), n = b.readUInt32LE(o + 4); if (id === 'fmt ') fmt = { ch: b.readUInt16LE(o + 10), rate: b.readUInt32LE(o + 12), bits: b.readUInt16LE(o + 22) }; if (id === 'data') data = b.subarray(o + 8, o + 8 + n); o += 8 + n + (n & 1); }
+  while (o < b.length) { const id = b.toString('ascii', o, o + 4), n = b.readUInt32LE(o + 4); if (id === 'fmt ') fmt = { tag: b.readUInt16LE(o + 8), ch: b.readUInt16LE(o + 10), rate: b.readUInt32LE(o + 12), bits: b.readUInt16LE(o + 22) }; if (id === 'data') data = b.subarray(o + 8, o + 8 + n); o += 8 + n + (n & 1); }
   const by = fmt.bits / 8, N = Math.floor(data.length / by / fmt.ch), x = new Float32Array(N);
-  for (let i = 0; i < N; i++) { let s = 0; for (let c = 0; c < fmt.ch; c++) { const p = (i * fmt.ch + c) * by; s += by === 3 ? (data.readIntLE(p, 3) / 8388608) : data.readInt16LE(p) / 32768; } x[i] = s / fmt.ch; }
+  for (let i = 0; i < N; i++) { let s = 0; for (let c = 0; c < fmt.ch; c++) { const p = (i * fmt.ch + c) * by; s += fmt.tag === 3 ? data.readFloatLE(p) : by === 3 ? (data.readIntLE(p, 3) / 8388608) : data.readInt16LE(p) / 32768; } x[i] = s / fmt.ch; }
   return { x, rate: fmt.rate }; }
 function measure(x, rate, f0) {
   const at = (t0, t1) => x.slice(Math.floor(rate * t0), Math.floor(rate * t1));

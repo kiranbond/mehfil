@@ -51,7 +51,7 @@ static int32_t mehfil_pitch_off16(const track_t *t, int32_t note)
  * together, or a SLIDE step. Hooks: eng_phys.c, eng_trio.c, eng_formant.c (PRESETS tables), ui.c (BANK). */
 #define MEHFIL_PHYS_PRESETS \
     /* STRNG: {MODEL, STRC, BRIT, DAMP, POS, ACC, BOW, EXC}; BOW sustains the string like a bow */ \
-    {"SARANGI", {PM_STRING, 20, 90, 118, 30, 90, 127, 0}, {40, 70, 120, 60}, 0, 1, FX(0, 10, 10, 40), \
+    {"SARANGI", {PM_STRING, 44, 90, 94, 30, 90, 127, 0}, {40, 70, 120, 60}, 0, 1, FX(0, 10, 10, 40), \
      XP(P_GLIDE + 1, 30, P_LD_PIT + 1, 3, P_LRATE + 1, 60, P_LFADE + 1, 50)}, \
     {"SANTOOR", {PM_STRING, 6, 118, 96, 12, 110, 0, 14}, {0, 100, 0, 70}, 0, 0, FX(0, 30, 10, 45)}, \
     /* SYMP: {MODEL, CHRD, BRIT, DAMP, SYMP, ACC, BUZZ, EXC}; CHRD 127: sympathetic strings on Sa and Pa (ROOT) */ \
@@ -62,11 +62,11 @@ static int32_t mehfil_pitch_off16(const track_t *t, int32_t note)
     /* VOICE: {VOWL, VOWL2, TALK, SHIFT, BUZZ, BRTH, Q, RAND}: bansuri = a breathy "oo" with a slow vibrato */ \
     {"BANSURI", {110, 0, 0, 0, 25, 40, 55, 0}, {48, 70, 118, 50}, 0, 1, FX(0, 0, 10, 45), \
      XP(P_GLIDE + 1, 20, P_LD_PIT + 1, 2, P_LRATE + 1, 62, P_LFADE + 1, 55)}, \
-    {"SHEHNAI", {50, 0, 0, 0, 127, 6, 95, 0}, {8, 70, 118, 30}, 0, 1, FX(10, 0, 10, 30), \
+    {"SHEHNAI", {74, 0, 24, 24, 127, 6, 95, 0}, {8, 70, 118, 30}, 0, 1, FX(10, 0, 10, 30), \
      XP(P_GLIDE + 1, 25, P_LD_PIT + 1, 2, P_LRATE + 1, 75, P_LFADE + 1, 40)},
 #define MEHFIL_TRIO_PRESETS \
     /* TRIO: {WAVE, INT2, INT3, DTN, MODE, CUT, RES, PW}: harmonium = reeds at 8' and 4'; shruti box = Sa, Pa, Sa' */ \
-    {"HARMONIUM", {1, 0, 12, 5, 0, 78, 10, 40}, {8, 70, 120, 22}, 0, 0, FX(0, 10, 0, 28)}, \
+    {"HARMONIUM", {0, 12, 12, 5, 0, 78, 10, 40}, {70, 70, 120, 22}, 0, 0, FX(0, 10, 0, 28)}, \
     {"SHRUTI BOX", {1, 7, 12, 3, 0, 62, 5, 40}, {70, 90, 125, 90}, 0, 0, FX(0, 20, 0, 55)},
 
 /* ui.c BANK: {kind, engine, name} */
