@@ -58,6 +58,8 @@ static double f0_of(double fe)
 }
 static int pitched(const preset_t *pr)
 {
+    if (pr->e[0] == PM_STRING && pr->e[6])      /* bowed (BOW > 0: Mehfil's SARANGI): bow noise upsets the two-window phase */
+        return 0;                                /* estimate (+-50 cents here); a 0.9 s Goertzel scan finds it within 6 cents */
     if (pr->e[0] == PM_STRING || pr->e[0] == PM_SYMP)
         return 1;
     return pr->e[0] == PM_MODAL && pr->e[1] >= 32 && pr->e[1] <= 38 && !pr->e[6];   /* harmonic, struck */
@@ -108,6 +110,7 @@ int main(void)
             host_preset(&trk[0], ENGI_PHYS, pi);
             trk[0].p[P_AMODE] = 0, trk[0].p[P_DLY] = trk[0].p[P_REV] = 0, trk[0].p[P_VOICE] = V_POLY;
             trk[0].p[P_LD_PIT] = 0;                        /* (no vibrato) */
+            trk[0].p[P_GLIDE] = 0;                         /* (no glide: Mehfil's meend presets slide in from the last note) */
             for (b = 0; b < 16; b++)
                 mix_block(o, CTL);
             trk_note_on(&trk[0], n, 100);
