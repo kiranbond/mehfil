@@ -11,6 +11,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write
     steps:
       - name: Check out with a plain git clone (this repository uses SHA-256 object ids and actions/checkout cannot fetch those)
         run: git clone --depth 1 "https://github.com/${{ github.repository }}.git" . 
@@ -31,3 +33,11 @@ jobs:
             build/*.fwsc
             build/felucca.bin
             build/loader/ota.bin
+      - name: Publish the package as a pre-release (a download link that needs no GitHub login)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "mehfil-${{ github.event.inputs.release }}-${{ github.run_number }}" build/*.fwsc build/felucca.bin \
+            --repo "${{ github.repository }}" --prerelease \
+            --title "Mehfil firmware ${{ github.event.inputs.release }} (build ${{ github.run_number }})" \
+            --notes "Built by GitHub Actions from the repository's main branch. Not tested on an FM-1. Install at your own risk: see BUILDING.md (Install) and SLOOP-README.md (Going back)."
