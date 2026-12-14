@@ -1,0 +1,32 @@
+# Builds the Mehfil firmware package (.fwsc) on GitHub's Linux x86-64 runners, where JieLi's toolchain runs natively.
+# Run it by hand: Actions > "Build firmware" > Run workflow. The package is an artifact of the run; install it with the web
+# installer or tools/fm1_install.py. Untested until first run: the toolchain and SDK hosts must be reachable from the runner.
+name: Build firmware
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Release name for the package (build/felucca-NAME.fwsc)'
+        default: 'mehfil-0.1'
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow
+      - name: JieLi toolchain
+        run: tools/get_toolchain.sh
+      - name: JieLi AC79 SDK (three files are used: uboot.boot, cfg_tool.bin, eq_cfg_hw.bin)
+        run: git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git "$HOME/fw-AC79_AIoT_SDK"
+      - name: Build
+        run: ./build.sh --release "${{ github.event.inputs.release }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mehfil-firmware
+          path: |
+            build/*.fwsc
+            build/felucca.bin
+            build/loader/ota.bin
