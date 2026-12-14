@@ -130,7 +130,7 @@ def name_note(name):
 
 # SLOOP 2.7.2: sets that keep their first sound only, over the whole keyboard (SCRCH: the scratch, 3 KB; the backspin
 # and the rewind, 20 KB, made room for the NOTES editor). The set and its number stay: projects and presets unchanged
-ONE_SOUND = {"SCRCH"}
+ONE_SOUND = {"SCRCH", "HORNS"}
 
 
 def cc0_entries(setname, kind):
