@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
-      - name: Check out (a plain clone: this repository uses SHA-256 object ids, which actions/checkout cannot fetch by id)
+      - name: Check out with a plain git clone (this repository uses SHA-256 object ids and actions/checkout cannot fetch those)
         run: git clone --depth 1 "https://github.com/${{ github.repository }}.git" . 
       - uses: actions/setup-python@v5
         with:
