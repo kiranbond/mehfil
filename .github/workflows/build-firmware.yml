@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Release name for the package (build/felucca-NAME.fwsc)'
-        default: 'mehfil-0.1'
+        description: 'Release as X.Y or X.Y-suffix, one digit each (the package is build/felucca-X.Y-suffix.fwsc)'
+        default: '0.1-mehfil'
 jobs:
   build:
     runs-on: ubuntu-22.04
