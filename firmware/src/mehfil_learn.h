@@ -13,7 +13,7 @@
  * one zone on key 127 (nothing plays it), and as its "audio" a lesson file:  "LRN1", count u8, then per lesson
  * name[8], sa u8 (0..11 the pitch class of Sa, 255 = the selected track's), n u8, n notes (MIDI, 0 = rest, skipped). The lessons of
  * every such slot follow the built-in three in the PRESETS order. */
-#define LEARN_NBUILTIN 3u
+#define LEARN_NBUILTIN 9u         /* 0..2 above, 3..8 the alankars (LEARN_ALK) */
 #define LEARN_MAXUSER 96u
 static const uint8_t *learn_ul[LEARN_MAXUSER];    /* a user lesson: the pointer to its name[8] */
 static uint8_t learn_nul;
@@ -50,7 +50,11 @@ static struct {
     uint16_t hit, miss;
     uint8_t done;
 } learn;
-static const char *const LEARN_LESSON[LEARN_NBUILTIN] = {"UP DOWN", "PHRASE", "TRACK"};
+static const char *const LEARN_LESSON[LEARN_NBUILTIN] = {"UP DOWN", "PHRASE", "TRACK", "SRG RGM", "SRS RGR", "SGRM", "SRGM", "SSRR", "SGRG"};
+/* Alankars, the classic sargam drills: a short group of scale degrees (0 = Sa) played from each degree up the raga, then the
+ * mirror image down from the top Sa. n = notes in the group. Built from the raga, so they follow the raga and Sa you set. */
+static const struct { uint8_t n, d[4]; } LEARN_ALK[LEARN_NBUILTIN - 3u] = {
+    {3, {0, 1, 2}}, {3, {0, 1, 0}}, {4, {0, 2, 1, 3}}, {4, {0, 1, 2, 3}}, {4, {0, 0, 1, 1}}, {4, {0, 2, 1, 2}}};
 static const char LEARN_SWARA[12][3] = {"SA", "RE", "RE", "GA", "GA", "MA", "MA", "PA", "DH", "DH", "NI", "NI"};
 static const uint8_t LEARN_PHRASE[32] = {0,1,2,3,4,255,4,3, 2,3,2,1,0,255,255,255, 4,5,4,3,2,255,3,2, 1,2,1,0,255,255,0,255};   /* degree numbers, 255 = rest */
 
@@ -97,7 +101,26 @@ UI_SMALL static void learn_build(void)
                 k -= 12;
             learn.sw[learn.n] = (uint8_t)(((note - (int32_t)root) % 12 + 12) % 12), learn.key[learn.n++] = (uint8_t)k;
         }
-    } else if (learn.lesson == 0u || learn.lesson >= 2u) {
+    } else if (learn.lesson >= 3u) {                          /* an alankar */
+        uint32_t g = LEARN_ALK[learn.lesson - 3u].n, st, j, top = 0;
+        const uint8_t *gd = LEARN_ALK[learn.lesson - 3u].d;
+        for (j = 0; j < g; j++)
+            if (gd[j] > top)
+                top = gd[j];
+        for (st = 0; st + top <= nd; st++)                  /* up: the group from each degree, the top Sa (degree nd) included */
+            for (j = 0; j < g && learn.n < LEARN_MAX; j++) {
+                uint32_t d = st + gd[j], semi = deg[d % nd] + 12u * (d / nd);
+                learn.sw[learn.n] = (uint8_t)(semi % 12u), learn.key[learn.n++] = (uint8_t)(base + semi);
+            }
+        for (st = nd; st >= top; st--) {                    /* down: the same group mirrored, from the top Sa */
+            for (j = 0; j < g && learn.n < LEARN_MAX; j++) {
+                uint32_t d = st - gd[j], semi = deg[d % nd] + 12u * (d / nd);
+                learn.sw[learn.n] = (uint8_t)(semi % 12u), learn.key[learn.n++] = (uint8_t)(base + semi);
+            }
+            if (!st)
+                break;
+        }
+    } else if (learn.lesson == 0u || learn.lesson == 2u) {
         for (i = 0; i < nd; i++)
             learn.sw[learn.n] = (uint8_t)deg[i], learn.key[learn.n++] = (uint8_t)(base + deg[i]);
         learn.sw[learn.n] = 0, learn.key[learn.n++] = (uint8_t)(base + 12u);
