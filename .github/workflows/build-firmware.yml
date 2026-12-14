@@ -19,11 +19,11 @@ jobs:
           python-version: '3.11'
       - run: pip install Pillow
       - name: JieLi toolchain
-        run: tools/get_toolchain.sh
+        run: sh tools/get_toolchain.sh
       - name: JieLi AC79 SDK (it supplies uboot.boot, cfg_tool.bin and eq_cfg_hw.bin)
         run: git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git "$HOME/fw-AC79_AIoT_SDK"
       - name: Build
-        run: ./build.sh --release "${{ github.event.inputs.release }}"
+        run: sh ./build.sh --release "${{ github.event.inputs.release }}"
       - uses: actions/upload-artifact@v4
         with:
           name: mehfil-firmware
