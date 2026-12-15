@@ -10,30 +10,30 @@ data = json.load(open(os.path.join(root, 'docs/mehfil-data.json')))
 hdr = open(os.path.join(root, 'build/gen/felucca_drumkits.h')).read()
 KITS = ['ACOUSTIC', 'DEEP', 'TIGHT', 'BRIGHT', 'DUST'] + re.findall(r'"([^"]*)"', re.search(r'#define DS_KIT_NAME_LIST (.*)', hdr).group(1))
 VOICE = {n: int(e) for e, v in data['presets'].items() for n in v}
-# the lead an octave lower where a voice is shrill in the register the sketch was written in
-SHIFT = {'09_dhun': -12, '10_dola': -12}
+# (the sarangi, shehnai, bansuri, santoor and harmonium voices were dropped: on the device only the sitar and veena sounded good)
+SHIFT = {}
 # file prefix: (kit, lead, bass track, third track)
 PROFILE = {
-    '01_kalinga':    ('DHOLAK', 'VEENA',      'TANPURA',    'SHRUTI BOX'),
-    '02_dhanashree': ('DHOLAK', 'SITAR MEND',    'TANPURA',    'SANTOOR'),
-    '03_vatapi':     ('DHOLAK', 'BANSURI',    'TANPURA',    'SHRUTI BOX'),
-    '04_raghuvamsa': ('DHOLAK', 'VEENA',      'TANPURA',    'SANTOOR'),
-    '05_bho':        ('DHOLAK', 'BANSURI',    'SHRUTI BOX', 'SARANGI'),
-    '06_krishna':    ('DHOLAK', 'SARANGI',    'TANPURA',    'SHRUTI BOX'),
-    '07_raga_jog':   ('TABLA',  'SITAR',      'TANPURA',    'SANTOOR'),
-    '08_babul':      ('TABLA',  'HARMONIUM',  'TANPURA',    'SARANGI'),
-    '09_dhun':       ('DHOLAK', 'SHEHNAI',    'SHRUTI BOX', 'HARMONIUM'),
-    '10_tabla':      ('TABLA',  'HARMONIUM',  'TANPURA',    'SANTOOR'),
-    '01_naatu':      ('TRIBAL', 'SQR LEAD',   'FAT BASS',   'STEEL GTR'),
-    '02_chaiyya':    ('DHOLAK', 'SARANGI',    'PLUCK BASS', 'NYLON GTR'),
-    '03_kala':       ('HOUSE',  'SYNC LEAD',  'FAT BASS',   'MUTED GTR'),
-    '04_vaathi':     ('TRIBAL', 'HOOVER',     'FAT BASS',   'BANJO'),
-    '05_arabic':     ('DEMBOW', 'ACCORDION',  'FAT BASS',   'MUTED GTR'),
-    '06_why':        ('BOOMBAP', 'HARMONICA', 'PLUCK BASS', 'NYLON GTR'),
+    '01_kalinga':    ('DHOLAK', 'VEENA',      'TANPURA',    'NYLON GTR'),
+    '02_dhanashree': ('DHOLAK', 'VEENA',      'TANPURA',    'NYLON GTR'),
+    '03_vatapi':     ('DHOLAK', 'VEENA',      'TANPURA',    'NYLON GTR'),
+    '04_raghuvamsa': ('DHOLAK', 'VEENA',      'TANPURA',    'NYLON GTR'),
+    '05_bho':        ('DHOLAK', 'VEENA',      'TANPURA',    'NYLON GTR'),
+    '06_krishna':    ('DHOLAK', 'VEENA',      'TANPURA',    'NYLON GTR'),
+    '07_raga_jog':   ('TABLA',  'SITAR',      'TANPURA',    'NYLON GTR'),
+    '08_babul':      ('TABLA',  'SITAR MEND', 'TANPURA',    'NYLON GTR'),
+    '09_dhun':       ('DHOLAK', 'SITAR MEND', 'TANPURA',    'NYLON GTR'),
+    '10_tabla':      ('TABLA',  'SITAR',      'TANPURA',    'NYLON GTR'),
+    '01_naatu':      ('DHOLAK', 'SITAR',      'FAT BASS',   'STEEL GTR'),
+    '02_chaiyya':    ('DHOLAK', 'SITAR MEND', 'PLUCK BASS', 'NYLON GTR'),
+    '03_kala':       ('DHOLAK', 'SITAR',      'FAT BASS',   'MUTED GTR'),
+    '04_vaathi':     ('DHOLAK', 'SITAR',      'FAT BASS',   'BANJO'),
+    '05_arabic':     ('DEMBOW', 'VEENA',      'FAT BASS',   'MUTED GTR'),
+    '06_why':        ('BOOMBAP', 'SITAR',     'PLUCK BASS', 'NYLON GTR'),
     '07_dum':        ('VINTAGE', 'SITAR',     'PLUCK BASS', 'STEEL GTR'),
-    '08_dholi':      ('DHOLAK', 'HARMONIUM',  'FAT BASS',   'BANJO'),
-    '09_urvasi':     ('80S',    'SYNC LEAD',  'PLUCK BASS', '80S POLY'),
-    '10_dola':       ('TRIBAL', 'SHEHNAI',    'FAT BASS',   'SANTOOR'),
+    '08_dholi':      ('DHOLAK', 'SITAR',      'FAT BASS',   'BANJO'),
+    '09_urvasi':     ('80S',    'VEENA',      'PLUCK BASS', 'MUTED GTR'),
+    '10_dola':       ('DHOLAK', 'SITAR',      'FAT BASS',   'STEEL GTR'),
 }
 for f in sorted(glob.glob(os.path.join(sys.argv[1], '*.song.json'))):
     b = os.path.basename(f)

@@ -82,7 +82,13 @@ def convert(midi, hint, name):
             ns = pit.get(i, [])
             f.append((frozenset(n % 12 for n, d, v in ns), frozenset(drm.get(i, ()))))
         return f
-    starts = list(range(0, max(1, last - N), bar))
+    # the downbeat: the offset in the bar where the kicks (and the snare half a bar later) fall most, so a loop starts on a bar line
+    q = 0
+    if drm:
+        sc = [sum(1 for i, ns in drm.items() if (i - q0) % bar == 0 and 36 in ns) * 2 + sum(1 for i, ns in drm.items() if (i - q0) % bar == bar // 2 and 38 in ns)
+              for q0 in range(bar)]
+        q = max(range(bar), key=lambda x: sc[x])
+    starts = list(range(q, max(q + 1, last - N), bar))
     feats = {a: feat(a) for a in starts}
     def act(a):
         return sum(1 for i in range(a, a + N) if i in pit) / N, sum(1 for i in range(a, a + N) if i in drm) / N
@@ -152,10 +158,31 @@ def convert(midi, hint, name):
             prev = c
     drums = [0] * N; hasdrm = sum(1 for i in range(a0, a0 + N) if i in drm) >= 6
     if hasdrm:
-        for i in range(a0, a0 + N):
-            for n in drm.get(i, ()):
-                lane = LANE_NOTE.index(n) if n in LANE_NOTE else NEAR.get(n)
-                if lane is not None: drums[i - a0] |= 1 << lane
+        # the groove: for each step of the bar, how often each drum hits over the bars of the song that have drums; the loop
+        # plays that repeating bar, and the last bar of the window as it was (the fill)
+        nb = (last - q) // bar; cnt = {}; used = 0; per = {36: [], 38: [], 42: []}
+        for k in range(nb):
+            hits = [(i, n) for i in range(q + k * bar, q + (k + 1) * bar) for n in drm.get(i, ())]
+            if len(hits) < 4: continue
+            used += 1
+            for n in per: per[n].append(sum(1 for i, m in hits if m == n))
+            for i, n in hits: cnt[(i - q - k * bar, n)] = cnt.get((i - q - k * bar, n), 0) + 1
+        groove = [0] * bar
+        for n in (36, 38, 42):                                    # the usual number of hits of each drum in a bar, at the steps it falls on most
+            if not used or not per[n]: continue
+            k = round(sorted(per[n])[len(per[n]) // 2])
+            top = sorted(range(bar), key=lambda pos: (-cnt.get((pos, n), 0), pos))[:k]
+            for pos in top:
+                if cnt.get((pos, n), 0) / used >= 0.2: groove[pos] |= 1 << LANE_NOTE.index(n)
+        for pos in range(bar):
+            for j in range(pos, N, bar): drums[j] = groove[pos]
+        if N >= 2 * bar:                                          # the last bar: the window's own hits
+            for i in range(a0 + N - bar, a0 + N):
+                m = 0
+                for n in drm.get(i, ()):
+                    lane = LANE_NOTE.index(n) if n in LANE_NOTE else NEAR.get(n)
+                    if lane is not None: m |= 1 << lane
+                drums[i - a0] = m
     else:
         drums = hint['drums'][:N]
     return {'name': hint['name'], 'bpm': bpm, 'root': root, 'scale': scale, 'len': N, 'kit': hint.get('kit', 5),
