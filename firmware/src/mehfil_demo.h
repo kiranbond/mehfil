@@ -33,7 +33,19 @@ static const demo_t DEMO[] = {
     {"DURGA", 5, 2, 110, 1, ENGI_PHYS, "VEENA", "TANPURA", ENGI_PHYS},
     {"MALKAUNS", 4, 4, 70, 4, DEMO_FORMANT, "SHEHNAI", "SHRUTI BOX", DEMO_TRIO},
 };
+/* LOOPS: ready-made loops from song files (tools/mehfil_loops.py packs assets/loops/*.song.json into mehfil_loops_data.h): up to 64
+ * sixteenth steps on up to three synth tracks and the drums, played as they are. The notes of a step: see the tool. */
+typedef struct {
+    const char *name;
+    uint8_t bpm, root, scale, len, ntr;     /* scale: the index in params.c N_SCALE; ntr synth tracks */
+    uint8_t eng[3];
+    const char *voice[3];
+    const uint8_t *data;
+} loop_t;
+#include "mehfil_loops_data.h"
+#define LOOP_N (sizeof LOOPS_PUBLIC / sizeof LOOPS_PUBLIC[0])
 #define DEMO_N (sizeof DEMO / sizeof DEMO[0])
+#define SONG_N (DEMO_N + LOOP_N)                /* the list: the starting points above, then the loops */
 static uint8_t demo_sel;
 /* the lead phrase: degree numbers of the raga, 255 = a rest (as LEARN's PHRASE) */
 static const uint8_t DEMO_PHRASE[DEMO_STEPS] = {0,1,2,3,4,255,4,3, 2,3,2,1,0,255,255,255, 4,5,4,3,2,255,3,2, 1,2,1,0,255,255,0,255};
@@ -113,6 +125,59 @@ UI_SMALL static void demo_load(uint32_t i)
     ui.force = 1;
     transport_req = 1;
 }
+UI_SMALL static void loop_load(const loop_t *l)
+{
+    uint32_t k, i;
+    const uint8_t *p = l->data;
+    if (song.playing || transport_req) {
+        ui_message("STOP FIRST");
+        return;
+    }
+    panic_req = (1u << NTRK) - 1u;
+    fm1_irq_off();
+    for (k = 0; k < NTRK; k++)
+        steps_clear(&trk[k]);
+    song.g[G_BPM] = l->bpm;
+    for (k = 0; k < NPART; k++) {
+        trk[k].p[P_ROOT] = l->root;
+        trk[k].p[P_SCALE] = l->scale;
+    }
+    fm1_irq_on();
+    for (k = 0; k < l->ntr; k++)
+        demo_voice(k, l->eng[k], l->voice[k]);
+    fm1_irq_off();
+    for (k = 0; k < l->ntr; k++) {
+        for (i = 0; i < l->len; i++) {
+            step_t *s = &trk[k].step[i];
+            uint32_t h = *p++, n = h & 7u, j;
+            if (!h)
+                continue;                               /* (a REST step already) */
+            s->n = (uint8_t)n, s->time = (h & 8u) ? ST_TIE : ST_NOTE, s->vel = *p++;
+            for (j = 0; j < n; j++)
+                s->note[j] = *p++;
+        }
+        trk[k].p[P_SLEN] = l->len, trk[k].p[P_SDIV] = 2;
+    }
+    trk[3].p[P_E0] = 5;                                 /* the kit the loops were written for (808) */
+    for (i = 0; i < l->len; i++, p += 2) {
+        TDRUM->dstep[i].on[0] = p[0];
+        TDRUM->dstep[i].on[1] = p[1];
+    }
+    trk[3].p[P_SLEN] = l->len, trk[3].p[P_SDIV] = 2;
+    song.sel = 1;
+    fm1_irq_on();
+    sync_reload = 1;
+    ui.menu = 0;
+    ui.force = 1;
+    transport_req = 1;
+}
+UI_SMALL static void song_load(uint32_t i)
+{
+    if (i < DEMO_N)
+        demo_load(i);
+    else
+        loop_load(&LOOPS_PUBLIC[i - DEMO_N]);
+}
 UI_SMALL static void demo_open(void)
 {
     ui.menu = 4;
@@ -127,9 +192,9 @@ UI_SMALL static void demo_input(uint32_t pressed)
         return;
     }
     if ((pressed >> panel.btn[B_OCTUP]) & 1u)
-        demo_load(demo_sel);
+        song_load(demo_sel);
     else if ((s = panel_enc(EN_PRESET)) != 0) {
-        demo_sel = (uint8_t)((demo_sel + (s > 0 ? 1u : (uint32_t)DEMO_N - 1u)) % DEMO_N);
+        demo_sel = (uint8_t)((demo_sel + (s > 0 ? 1u : (uint32_t)SONG_N - 1u)) % SONG_N);
         ui.force = 1;
     }
     enc_drop();
@@ -137,26 +202,28 @@ UI_SMALL static void demo_input(uint32_t pressed)
 UI_SMALL static void demo_draw(void)
 {
     char b[28];
+    uint32_t sig = ui.menu * 7u + demo_sel * 131u + settings.palette * 1009u, loop = demo_sel >= DEMO_N;
     const demo_t *d = &DEMO[demo_sel % DEMO_N];
-    uint32_t sig = ui.menu * 7u + demo_sel * 131u + settings.palette * 1009u;
+    const loop_t *l = &LOOPS_PUBLIC[(demo_sel - DEMO_N) % LOOP_N];
     if (!ui.force && sig == ui.menu_sig)
         return;
     ui.menu_sig = sig;
     cv_begin(240, H_HEAD, C_BLACK);
-    cv_text(4, 1, &FONT_S, "SONGS", C_HI);
+    cv_text(4, 1, &FONT_S, loop ? "SONGS: LOOP" : "SONGS", C_HI);
     fmt_int(b, (int32_t)demo_sel + 1);
     str_cpy(b + str_len(b), "/", 2);
-    fmt_int(b + str_len(b), (int32_t)DEMO_N);
+    fmt_int(b + str_len(b), (int32_t)SONG_N);
     cv_text(236 - text_w(&FONT_S, b), 1, &FONT_S, b, C_GRAY);
     cv_blit(0, Y_HEAD);
     lcd_fill(0, H_HEAD, 240, 1, C_LINE);
     cv_begin(240, 124, C_BLACK);
-    cv_text(4, 8, &FONT_L, d->name, C_WHITE);
-    str_cpy(b, DEMO_THEKA[d->theka].name, sizeof b);
+    str_cpy(b, loop ? l->name : d->name, sizeof b);
+    cv_text(4, 8, text_w(&FONT_L, b) > 228 ? &FONT_S : &FONT_L, b, C_WHITE);
+    str_cpy(b, loop ? "" : DEMO_THEKA[d->theka].name, sizeof b);
     cv_text(4, 56, &FONT_S, b, C_HI);
-    str_cpy(b, d->lead, sizeof b);
+    str_cpy(b, loop ? l->voice[1] : d->lead, sizeof b);
     cv_text(4, 76, &FONT_S, b, C_GRAY);
-    fmt_int(b, d->bpm);
+    fmt_int(b, loop ? l->bpm : d->bpm);
     str_cpy(b + str_len(b), " BPM", 5);
     cv_text(4, 96, &FONT_S, b, C_GRAY);
     cv_blit(0, H_HEAD + 1);

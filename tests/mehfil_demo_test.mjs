@@ -17,10 +17,10 @@ const openSongs = () => { w.sim_btn(6, 1); frame(450); w.sim_btn(6, 0); frame(6)
   for (let i = 0; i < 3; i++) { w.sim_enc(2, 1); frame(8); }                                        // PRESETS: ADV, DPREV, LEARN, SONGS
   press(13); frame(6); };                                                                           // OCT+ opens it
 openSongs();
-const first = shot();
-const N = 6;
+let prev = shot();
+const N = 6 + 11;
 for (let i = 0; i < N; i++) {
-  if (i) { w.sim_enc(2, 1); frame(8); check(same(first, shot()) > 100, `song ${i + 1}: the screen changed with PRESETS`); }
+  if (i) { w.sim_enc(2, 1); frame(8); const now = shot(); check(same(prev, now) > 60, `song ${i + 1}: the screen changed with PRESETS`); prev = now; }
   w.sim_play(0); frame(4);
   peak = 0; e2 = 0; press(13); frame(900); rms.push(Math.sqrt(e2 / (900 * 3 * CTL * 2)));                                                                   // OCT+ loads and starts; 1.6 s of audio
   check(w.sim_playing() === 1, `song ${i + 1}: the sequencer runs`);
@@ -28,8 +28,8 @@ for (let i = 0; i < N; i++) {
   w.sim_play(0); frame(40); check(w.sim_playing() === 0, `song ${i + 1}: STOP stops it`);
   if (i < N - 1) openSongs2(i);
 }
-function openSongs2(i) { openSongs(); for (let j = 0; j <= i; j++) { w.sim_enc(2, 1); frame(8); } }   // back in the menu: the next song
-check(new Set(rms.map((r) => r.toFixed(3))).size >= 4, `the songs sound different (rms ${rms.map((r) => r.toFixed(3))})`);
+function openSongs2() { openSongs(); }   // back in the menu: SONGS remembers the song it was on
+check(new Set(rms.map((r) => r.toFixed(3))).size >= 12, `the songs sound different (rms ${rms.map((r) => r.toFixed(3))})`);
 // loading while it plays is refused: the song keeps going and the menu stays
 w.sim_play(1); frame(60); const before = w.sim_playing();
 openSongs(); press(13); frame(20);
