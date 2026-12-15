@@ -22,7 +22,7 @@ const scales = names.map((n, i) => ({ id: i, code: n, name: FULL[n] || n, mask: 
 const voice = (engine, name) => { const all = presetsOf(repo, engine), i = all.findIndex(p => p.name === name);
   if (i < 0) throw new Error('no preset ' + name); return { ...all[i], engine, index: i, trim: trimOf(repo, engine, i) }; };
 const LEADS = [['SITAR', ENG.PHYS], ['SITAR MEND', ENG.PHYS], ['VEENA', ENG.PHYS], ['SARANGI', ENG.PHYS], ['SANTOOR', ENG.PHYS], ['BANSURI', ENG.FORMANT], ['SHEHNAI', ENG.FORMANT], ['HARMONIUM', ENG.TRIO]];
-const kitNames = rd('build/gen/felucca_drumkits.h').match(/DS_KIT_NAME_LIST (.*)/)[1].match(/"[A-Z0-9 ]+"/g).map(x => x.slice(1, -1));
+const kitNames = rd('build/gen/felucca_drumkits.h').match(/DS_KIT_NAME_LIST (.*)/)[1].match(/"[^"]*"/g).map(x => x.slice(1, -1));
 const P = lib.P;
 const data = { P, G_BPM: lib.G.G_BPM, rate: lib.rate, kit: { TABLA: 5 + kitNames.indexOf('TABLA'), DHOLAK: 5 + kitNames.indexOf('DHOLAK') },
   scales, leads: Object.fromEntries(LEADS.map(([n, e]) => [n, voice(e, n)])), drones: { TANPURA: voice(ENG.PHYS, 'TANPURA'), 'SHRUTI BOX': voice(ENG.TRIO, 'SHRUTI BOX') },

@@ -39,6 +39,7 @@ static const demo_t DEMO[] = {
 typedef struct {
     const char *name;
     uint8_t bpm, root, scale, len, ntr;     /* scale: the index in params.c N_SCALE; ntr synth tracks */
+    uint8_t kit;                            /* the drum kit (DRUM_KIT_NAMES index) */
     uint8_t eng[3];
     const char *voice[3];
     const uint8_t *data;
@@ -153,7 +154,7 @@ UI_SMALL static void loop_load(const loop_t *l)
         }
         trk[k].p[P_SLEN] = l->len, trk[k].p[P_SDIV] = 2;
     }
-    trk[3].p[P_E0] = 5;                                 /* the kit the loops were written for (808) */
+    trk[3].p[P_E0] = l->kit;
     for (i = 0; i < l->len; i++, p += 2) {
         TDRUM->dstep[i].on[0] = p[0];
         TDRUM->dstep[i].on[1] = p[1];

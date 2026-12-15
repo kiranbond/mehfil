@@ -181,7 +181,7 @@ $('songfile').onchange = async () => { try {
     t.steps.forEach((x, i) => c.push(x ? ['stepn', k, i, x.n.reduce((a, v, j) => a | v << 8 * j, 0) >>> 0, x.tie ? 1 : 0, x.vel] : ['step', k, i, -1]));
     c.push(['param', k, P.P_SLEN, n], ['param', k, P.P_SDIV, 2]);
   });
-  c.push(['param', 3, P.P_E0, 5]);
+  c.push(['param', 3, P.P_E0, S.kit ?? 5]);
   S.drums.forEach((m, i) => c.push(['drum_step', i, m])); c.push(['param', 3, P.P_SLEN, n], ['param', 3, P.P_SDIV, 2], ['select', 1]);
   $('bpm').value = S.bpm; send({ t: 'calls', list: c }); ctx.resume(); setTimeout(() => send({ t: 'calls', list: [['play', 1]] }), 300); $('msg').textContent = 'Loaded: ' + (S.name || f.name);
   } catch (e) { $('msg').textContent = 'Could not load that song file: ' + e.message; } };

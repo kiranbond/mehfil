@@ -17,6 +17,7 @@ for (const f of files) {
   check(Number.isInteger(S.bpm) && S.bpm >= 40 && S.bpm <= 240, `${nm}: bpm`); check(S.root >= 0 && S.root <= 11, `${nm}: root`);
   check(S.len >= 1 && S.len <= 64 && S.drums.length === S.len, `${nm}: len ${S.len} / drums ${S.drums.length}`);
   check(S.drums.every(m => Number.isInteger(m) && m >= 0 && m < 65536), `${nm}: drum masks`);
+  check(S.kit === undefined || (Number.isInteger(S.kit) && S.kit >= 0 && S.kit <= 38), `${nm}: kit`);
   check(S.tracks.length >= 1 && S.tracks.length <= 3, `${nm}: tracks`);
   S.tracks.forEach((t, k) => {
     check(D.presets[t.engine] && D.presets[t.engine][t.preset] !== undefined, `${nm}: track ${k + 1} preset ${t.engine}:${t.preset}`);
@@ -29,7 +30,7 @@ for (const f of files) {
   S.tracks.forEach((t, k) => { c.push(() => { w.sim_param(k, P.P_ROOT, S.root); w.sim_param(k, P.P_SCALE, sc.id); w.sim_preset(k, t.engine, D.presets[t.engine][t.preset]);
     t.steps.forEach((x, i) => x ? w.sim_stepn(k, i, x.n.reduce((a, v, j) => a | v << 8 * j, 0) >>> 0, x.tie ? 1 : 0, x.vel) : w.sim_step(k, i, -1));
     w.sim_param(k, P.P_SLEN, S.len); w.sim_param(k, P.P_SDIV, 2); }); });
-  c.push(() => { w.sim_param(3, P.P_E0, 5); S.drums.forEach((m, i) => w.sim_drum_step(i, m)); w.sim_param(3, P.P_SLEN, S.len); w.sim_param(3, P.P_SDIV, 2); w.sim_select(1); });
+  c.push(() => { w.sim_param(3, P.P_E0, S.kit ?? 5); S.drums.forEach((m, i) => w.sim_drum_step(i, m)); w.sim_param(3, P.P_SLEN, S.len); w.sim_param(3, P.P_SDIV, 2); w.sim_select(1); });
   c.forEach(fn => { fn(); frame(2); }); frame(60); peak = 0; w.sim_play(1); frame(1500);
   check(w.sim_playing() === 1, `${nm}: runs`); check(peak > 0.02, `${nm}: sound (peak ${peak.toFixed(3)})`); w.sim_play(0); frame(60);
   console.log((fails === n0 ? 'ok   ' : 'FAIL ') + nm + ` (${S.bpm} bpm, ${S.len} steps, peak ${peak.toFixed(2)})`);
