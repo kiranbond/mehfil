@@ -2,7 +2,8 @@
 /* Mehfil DEMO (a DRAFT, built and run in the simulator, not yet on an FM-1): ready-made starting points, the same as the
  * browser's Quick start: a drone, a lead phrase in a raga and a tabla theka, loaded into the tracks and started.
  *   MENU > SEQ > SONGS, OCT+ opens it. PRESETS picks one, OCT+ loads it and starts it (HOME closes the menu), OCT- goes back.
- * It replaces tracks 1 to 3 and the drums, like loading a project, so it refuses while the sequencer runs (STOP FIRST).
+ * It replaces tracks 1 to 3 and the drums, like loading a project. While a song plays, OCT+ stops it and starts the next one
+ * (demo_pending, started from demo_draw once the transport has stopped). After a song, HOME opens the menu on SONGS (demo_resume).
  * Nothing is stored: the pieces are a few hundred bytes of tables here. Hooks (one line each): ui_menu.c MI_DEMO, draw_menu,
  * mi_set, menu_input. Track 1 = drone, track 2 = lead phrase, track 3 = the same raga and Sa (free for you), drums = tabla. */
 #define DEMO_STEPS 32u
@@ -47,6 +48,8 @@ typedef struct {
 #define DEMO_N (sizeof DEMO / sizeof DEMO[0])
 #define SONG_N (DEMO_N + LOOP_N)                /* the list: the starting points above, then the loops */
 static uint8_t demo_sel;
+static uint8_t demo_resume;     /* a song was loaded from SONGS: HOME opens the menu on SONGS (ui_input.c), so the next song is a knob turn away */
+static uint8_t demo_pending;    /* 1 + the song to start once the sequencer has stopped (a load while it plays) */
 /* the lead phrase: degree numbers of the raga, 255 = a rest (as LEARN's PHRASE) */
 static const uint8_t DEMO_PHRASE[DEMO_STEPS] = {0,1,2,3,4,255,4,3, 2,3,2,1,0,255,255,255, 4,5,4,3,2,255,3,2, 1,2,1,0,255,255,0,255};
 
@@ -74,10 +77,6 @@ UI_SMALL static void demo_load(uint32_t i)
     uint32_t mask = SCALE_MASK[MEHFIL_SCALE_FIRST + d->scale], deg[12], nd = 0, k, len, n;
     static const uint8_t DRONE[4] = {43, 48, 48, 36};              /* Sa Pa Sa' Sa, low */
     int32_t kit = -1;
-    if (song.playing || transport_req) {
-        ui_message("STOP FIRST");
-        return;
-    }
     for (k = 0; k < 12u; k++)
         if ((mask >> k) & 1u)
             deg[nd++] = k;
@@ -129,10 +128,6 @@ UI_SMALL static void loop_load(const loop_t *l)
 {
     uint32_t k, i;
     const uint8_t *p = l->data;
-    if (song.playing || transport_req) {
-        ui_message("STOP FIRST");
-        return;
-    }
     panic_req = (1u << NTRK) - 1u;
     fm1_irq_off();
     for (k = 0; k < NTRK; k++)
@@ -173,10 +168,21 @@ UI_SMALL static void loop_load(const loop_t *l)
 }
 UI_SMALL static void song_load(uint32_t i)
 {
+    demo_resume = 1;
     if (i < DEMO_N)
         demo_load(i);
     else
         loop_load(&LOOPS_PUBLIC[i - DEMO_N]);
+}
+UI_SMALL static void song_request(uint32_t i)      /* OCT+: now, or once a running sequencer has stopped */
+{
+    if (song.playing || transport_req) {
+        transport_req = 2;
+        demo_pending = (uint8_t)(i + 1u);
+        ui_message("NEXT SONG");
+    } else {
+        song_load(i);
+    }
 }
 UI_SMALL static void demo_open(void)
 {
@@ -192,7 +198,7 @@ UI_SMALL static void demo_input(uint32_t pressed)
         return;
     }
     if ((pressed >> panel.btn[B_OCTUP]) & 1u)
-        song_load(demo_sel);
+        song_request(demo_sel);
     else if ((s = panel_enc(EN_PRESET)) != 0) {
         demo_sel = (uint8_t)((demo_sel + (s > 0 ? 1u : (uint32_t)SONG_N - 1u)) % SONG_N);
         ui.force = 1;
@@ -203,6 +209,12 @@ UI_SMALL static void demo_draw(void)
 {
     char b[28];
     uint32_t sig = ui.menu * 7u + demo_sel * 131u + settings.palette * 1009u, loop = demo_sel >= DEMO_N;
+    if (demo_pending && !song.playing && !transport_req) {   /* the sequencer has stopped: the song asked for starts */
+        uint32_t i = (uint32_t)demo_pending - 1u;
+        demo_pending = 0;
+        song_load(i);
+        return;
+    }
     const demo_t *d = &DEMO[demo_sel % DEMO_N];
     const loop_t *l = &LOOPS_PUBLIC[(demo_sel - DEMO_N) % LOOP_N];
     if (!ui.force && sig == ui.menu_sig)
@@ -229,7 +241,7 @@ UI_SMALL static void demo_draw(void)
     cv_blit(0, H_HEAD + 1);
     cv_begin(240, 95, C_BLACK);
     cv_text(4, 8, &FONT_S, "PRESETS: PICK", C_DIM);
-    cv_text(4, 28, &FONT_S, "OCT+: LOAD AND PLAY", C_DIM);
+    cv_text(4, 28, &FONT_S, "OCT+: PLAY THIS SONG", C_DIM);
     cv_text(4, 48, &FONT_S, "OCT-: BACK", C_DIM);
     cv_blit(0, H_HEAD + 1 + 124u);
 }

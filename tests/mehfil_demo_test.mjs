@@ -19,19 +19,19 @@ const openSongs = () => { w.sim_btn(6, 1); frame(450); w.sim_btn(6, 0); frame(6)
 openSongs();
 let prev = shot();
 const N = 6 + 20;
+const homeHold = () => { w.sim_btn(6, 1); frame(450); w.sim_btn(6, 0); frame(6); };
 for (let i = 0; i < N; i++) {
   if (i) { w.sim_enc(2, 1); frame(8); const now = shot(); check(same(prev, now) > 60, `song ${i + 1}: the screen changed with PRESETS`); prev = now; }
-  w.sim_play(0); frame(4);
-  peak = 0; e2 = 0; press(13); frame(900); rms.push(Math.sqrt(e2 / (900 * 3 * CTL * 2)));                                                                   // OCT+ loads and starts; 1.6 s of audio
+  peak = 0; e2 = 0; press(13); frame(1100);                                                          // OCT+ loads and starts (while the last one still plays)
+  rms.push(Math.sqrt(e2 / (1100 * 3 * CTL * 2)));
   check(w.sim_playing() === 1, `song ${i + 1}: the sequencer runs`);
   check(peak > 0.02, `song ${i + 1}: there is sound (peak ${peak.toFixed(3)})`);
-  w.sim_play(0); frame(40); check(w.sim_playing() === 0, `song ${i + 1}: STOP stops it`);
-  if (i < N - 1) openSongs2(i);
+  if (i < N - 1) { homeHold(); frame(6); }                                                           // HOME held: the menu opens on SONGS, no stop, no navigation
 }
-function openSongs2() { openSongs(); }   // back in the menu: SONGS remembers the song it was on
-check(new Set(rms.map((r) => r.toFixed(3))).size >= 12, `the songs sound different (rms ${rms.map((r) => r.toFixed(3))})`);
-// loading while it plays is refused: the song keeps going and the menu stays
-w.sim_play(1); frame(60); const before = w.sim_playing();
-openSongs(); press(13); frame(20);
-check(before === 1 && w.sim_playing() === 1, 'a load while playing is refused (the sequencer is untouched)');
+check(new Set(rms.map((r) => r.toFixed(3))).size >= 14, `the songs sound different (rms ${rms.map((r) => r.toFixed(3))})`);
+w.sim_play(0); frame(60); check(w.sim_playing() === 0, 'STOP stops it');
+// from a stopped sequencer too: the menu on SONGS, OCT+ starts it at once
+homeHold(); frame(6); press(13); frame(300); check(w.sim_playing() === 1, 'a load from a stopped sequencer plays');
+// HOME once more with the menu open closes it (a normal menu)
+homeHold(); frame(6); w.sim_play(0); frame(40);
 console.log(fails ? fails + ' failed' : 'demo ok'); process.exit(fails ? 1 : 0);

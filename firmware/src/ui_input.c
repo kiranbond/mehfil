@@ -1124,7 +1124,7 @@ UI_SMALL static void ui_input(void)
             menu_close();
         } else {
             layer_unlock();
-            ui.menu = 1;
+            ui.menu = demo_resume ? 4 : 1, demo_pending = 0;   /* Mehfil: after a SONGS load, HOME opens on SONGS (mehfil_demo.h) */
             ui.menu_sel = 0;
             ui.confirm = 0;
             ui.force = 1;
