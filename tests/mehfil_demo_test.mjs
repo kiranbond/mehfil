@@ -18,7 +18,7 @@ const openSongs = () => { w.sim_btn(6, 1); frame(450); w.sim_btn(6, 0); frame(6)
   press(13); frame(6); };                                                                           // OCT+ opens it
 openSongs();
 let prev = shot();
-const N = 6 + 11;
+const N = 6 + 20;
 for (let i = 0; i < N; i++) {
   if (i) { w.sim_enc(2, 1); frame(8); const now = shot(); check(same(prev, now) > 60, `song ${i + 1}: the screen changed with PRESETS`); prev = now; }
   w.sim_play(0); frame(4);
