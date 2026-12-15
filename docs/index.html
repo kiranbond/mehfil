@@ -40,6 +40,13 @@ a{color:#e9b44c}
   <div class="keys" id="keys"></div>
 </div>
 <div class="col">
+<div class="panel" id="songs">
+  <h2>Songs on the device</h2>
+  <p class="help" style="margin-top:0">The FM-1 has 26 built-in songs: 6 starting points and 20 loops. On the device: <b>hold HOME for a second</b> (a tap does nothing), turn SELECT to the SEQ section, turn PRESETS to SONGS, press OCT+. After you have loaded a song, holding HOME opens straight on SONGS. These buttons do that for you.</p>
+  <label>Song</label><select id="sgsel"></select>
+  <button class="go" id="sgplay">Load and play</button>
+  <button class="go" id="sgopen" style="background:#5a4e37;color:#e9e2d3">Show it on the device screen</button>
+</div>
 <div class="panel" id="learn">
   <h2>Learn mode</h2>
   <p class="help" style="margin-top:0">The keys light up and you press them. Pick what to learn, then how.</p>
@@ -138,9 +145,9 @@ $('on').onclick = async () => {
   // iOS Safari only starts audio from inside the tap: make and resume the context now, before anything is awaited
   try { navigator.audioSession && (navigator.audioSession.type = 'playback'); } catch (e) {}   // sound even with the ringer switch on silent (Safari 16.4+)
   ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' }); ctx.resume();
-  D = await (await fetch('mehfil-data.json?v=mxowvwqx')).json();
-  const mod = await WebAssembly.compileStreaming(fetch('mehfil-sim.wasm?v=mxowvwqx'));
-  await ctx.audioWorklet.addModule('sim-worklet.js?v=mxowvwqx');
+  D = await (await fetch('mehfil-data.json?v=mxox7bcg')).json();
+  const mod = await WebAssembly.compileStreaming(fetch('mehfil-sim.wasm?v=mxox7bcg'));
+  await ctx.audioWorklet.addModule('sim-worklet.js?v=mxox7bcg');
   node = new AudioWorkletNode(ctx, 'sim', { outputChannelCount: [2], processorOptions: { module: mod } });
   node.connect(ctx.destination);
   node.port.onmessage = e => { const m = e.data; if (m.slot !== undefined) { $('lstat').textContent = m.nz ? `Slot ${m.slot + 1} loaded: open LEARN on the device screen and turn PRESETS.` : 'The slot was not accepted.'; return; } drawScreen(m.screen);
@@ -148,8 +155,12 @@ $('on').onclick = async () => {
       else { const e2 = keyEls[i - 14]; e2.classList.toggle('lit', !!(v & 1)); e2.classList.toggle('guide', !(v & 1) && !!(v & 2)); } }); };
   send = m => node.port.postMessage(m); ready = true; learnList(); $('power').remove();
 };
+// songs on the device: the page asks the simulator to open the SONGS screen or to load one, as the buttons would
+fetch('mehfil-data.json?v=mxox7bcg').then(r => r.json()).then(d => { $('sgsel').innerHTML = (d.songs || []).map((s, i) => `<option value="${i}">${i + 1}. ${s.name[0] + s.name.slice(1).toLowerCase()}${s.kind === 'start' ? ' (starting point)' : ''}</option>`).join(''); });
+$('sgplay').onclick = () => { if (!ready) return; ctx.resume(); send({ t: 'calls', list: [['song_play', +$('sgsel').value]] }); };
+$('sgopen').onclick = () => { if (!ready) return; send({ t: 'calls', list: [['song_open', +$('sgsel').value]] }); };
 // quick start
-fetch('mehfil-data.json?v=mxowvwqx').then(r => r.json()).then(d => {
+fetch('mehfil-data.json?v=mxox7bcg').then(r => r.json()).then(d => {
   $('raga').innerHTML = d.scales.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
   $('sa').innerHTML = NOTEN.map((n, i) => `<option value="${i}">${n}</option>`).join('');
   $('theka').innerHTML = Object.entries(d.thekas).map(([n, t]) => `<option value="${n}">${n[0] + n.slice(1).toLowerCase()} (${t.matras})</option>`).join('');
@@ -213,7 +224,7 @@ function learnPress(k) {
 }
 $('lslot').onclick = async () => {
   if (!ready) return;
-  const [h, b] = await Promise.all(['lessons-ragas.hdr', 'lessons-ragas.bin'].map(f => fetch(f + '?v=mxowvwqx').then(r => r.arrayBuffer())));
+  const [h, b] = await Promise.all(['lessons-ragas.hdr', 'lessons-ragas.bin'].map(f => fetch(f + '?v=mxox7bcg').then(r => r.arrayBuffer())));
   send({ t: 'slot', k: 2, hdr: new Uint8Array(h), bin: new Uint8Array(b) });
 };
 $('lgo').onclick = () => {

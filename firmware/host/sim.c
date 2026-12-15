@@ -249,4 +249,8 @@ void sim_clear(void)                                          /* every pattern e
 void sim_play(uint32_t on) { transport_req = on ? 1 : 2; }
 /* a user slot's flash image (a test or the page writes what the editor would: header at +0, data at +512), then scans it as the editor's end does */
 uint8_t *sim_slot(uint32_t k) { return user_flash[k & 3u]; }
+/* SONGS (mehfil_demo.h): open its screen on song i, or open it and load that song (as OCT+ does, stopping a song that plays) */
+uint32_t sim_song_count(void) { return (uint32_t)SONG_N; }
+void sim_song_open(uint32_t i) { demo_sel = (uint8_t)(i % SONG_N); demo_open(); }
+void sim_song_play(uint32_t i) { demo_sel = (uint8_t)(i % SONG_N); demo_open(); song_request(demo_sel); }
 uint32_t sim_slot_scan(uint32_t k) { smp_user_scan(k & 3u); return usr_nz[k & 3u]; }

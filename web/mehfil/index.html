@@ -40,6 +40,13 @@ a{color:#e9b44c}
   <div class="keys" id="keys"></div>
 </div>
 <div class="col">
+<div class="panel" id="songs">
+  <h2>Songs on the device</h2>
+  <p class="help" style="margin-top:0">The FM-1 has 26 built-in songs: 6 starting points and 20 loops. On the device: <b>hold HOME for a second</b> (a tap does nothing), turn SELECT to the SEQ section, turn PRESETS to SONGS, press OCT+. After you have loaded a song, holding HOME opens straight on SONGS. These buttons do that for you.</p>
+  <label>Song</label><select id="sgsel"></select>
+  <button class="go" id="sgplay">Load and play</button>
+  <button class="go" id="sgopen" style="background:#5a4e37;color:#e9e2d3">Show it on the device screen</button>
+</div>
 <div class="panel" id="learn">
   <h2>Learn mode</h2>
   <p class="help" style="margin-top:0">The keys light up and you press them. Pick what to learn, then how.</p>
@@ -148,6 +155,10 @@ $('on').onclick = async () => {
       else { const e2 = keyEls[i - 14]; e2.classList.toggle('lit', !!(v & 1)); e2.classList.toggle('guide', !(v & 1) && !!(v & 2)); } }); };
   send = m => node.port.postMessage(m); ready = true; learnList(); $('power').remove();
 };
+// songs on the device: the page asks the simulator to open the SONGS screen or to load one, as the buttons would
+fetch('mehfil-data.json?v=__BUILD__').then(r => r.json()).then(d => { $('sgsel').innerHTML = (d.songs || []).map((s, i) => `<option value="${i}">${i + 1}. ${s.name[0] + s.name.slice(1).toLowerCase()}${s.kind === 'start' ? ' (starting point)' : ''}</option>`).join(''); });
+$('sgplay').onclick = () => { if (!ready) return; ctx.resume(); send({ t: 'calls', list: [['song_play', +$('sgsel').value]] }); };
+$('sgopen').onclick = () => { if (!ready) return; send({ t: 'calls', list: [['song_open', +$('sgsel').value]] }); };
 // quick start
 fetch('mehfil-data.json?v=__BUILD__').then(r => r.json()).then(d => {
   $('raga').innerHTML = d.scales.map(s => `<option value="${s.id}">${s.name}</option>`).join('');

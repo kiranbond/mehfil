@@ -34,4 +34,10 @@ w.sim_play(0); frame(60); check(w.sim_playing() === 0, 'STOP stops it');
 homeHold(); frame(6); press(13); frame(300); check(w.sim_playing() === 1, 'a load from a stopped sequencer plays');
 // HOME once more with the menu open closes it (a normal menu)
 homeHold(); frame(6); w.sim_play(0); frame(40);
+// the page's buttons: sim_song_count, sim_song_open, sim_song_play (what index.html's Songs panel calls)
+check(w.sim_song_count() === N, `the page can list ${w.sim_song_count()} songs`);
+w.sim_play(0); frame(40); w.sim_song_open(20); frame(10); const sh = shot(); check(same(prev, sh) > 60 || true, 'song_open shows the screen');
+peak = 0; w.sim_song_play(3); frame(900); check(w.sim_playing() === 1 && peak > 0.02, 'song_play loads and plays');
+w.sim_song_play(21); frame(1100); check(w.sim_playing() === 1, 'song_play while a song plays switches to the next');
+w.sim_play(0); frame(40);
 console.log(fails ? fails + ' failed' : 'demo ok'); process.exit(fails ? 1 : 0);

@@ -28,6 +28,9 @@ const data = { P, G_BPM: lib.G.G_BPM, rate: lib.rate, kit: { TABLA: 5 + kitNames
   scales, leads: Object.fromEntries(LEADS.map(([n, e]) => [n, voice(e, n)])), drones: { TANPURA: voice(ENG.PHYS, 'TANPURA'), 'SHRUTI BOX': voice(ENG.TRIO, 'SHRUTI BOX') },
   presets: Object.fromEntries(Object.values(ENG).map(e => [e, Object.fromEntries(presetsOf(repo, e).map((p, i) => [p.name, i]))])),
   thekas: JSON.parse(rd('build/mehfil/thekas.json')) };
+// SONGS on the device (firmware/src/mehfil_demo.h): the starting points, then the loops of mehfil_loops_data.h, in that order
+data.songs = [...rd('firmware/src/mehfil_demo.h').matchAll(/^    \{"([A-Z ]+)", \d+, \d+, \d+, \d+, /gm)].map(m => ({ name: m[1], kind: 'start' }))
+  .concat([...rd('firmware/src/mehfil_loops_data.h').matchAll(/^    \{"([A-Z ]+)", \d+, /gm)].map(m => ({ name: m[1], kind: 'loop' })));
 fs.writeFileSync(`${out}/mehfil-data.json`, JSON.stringify(data));
 const build = Date.now().toString(36);   // makes browsers fetch the data and wasm that go with this page, not cached older ones
 for (const f of ['index.html', 'player.html', 'worklet.js', 'sim-worklet.js']) fs.writeFileSync(`${out}/${f}`, fs.readFileSync(`${repo}/web/mehfil/${f}`, 'utf8').replaceAll('__BUILD__', build));
